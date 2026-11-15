@@ -1,0 +1,64 @@
+{
+    "name": "@mpaynesecurity/oxide",
+    "version": "1.1.1",
+    "description": "Template project for writing node package with napi-rs",
+    "main": "index.js",
+    "types": "index.d.ts",
+    "repository": {
+        "url": "git+ssh://git@github.com/napi-rs/package-template-pnpm.git",
+        "type": "git"
+    },
+    "license": "MIT",
+    "keywords": [
+        "napi-rs",
+        "NAPI",
+        "N-API",
+        "Rust",
+        "node-addon",
+        "node-addon-api"
+    ],
+    "files": [
+        "index.d.ts",
+        "index.js"
+    ],
+    "napi": {
+        "binaryName": "oxide",
+        "targets": [
+            "aarch64-apple-darwin",
+            "aarch64-unknown-linux-gnu",
+            "x86_64-apple-darwin",
+            "x86_64-pc-windows-msvc",
+            "x86_64-unknown-linux-gnu"
+        ]
+    },
+    "engines": {
+        "node": ">= 22.14.0 < 23 || >= 23.6.0"
+    },
+    "publishConfig": {
+        "registry": "https://registry.npmjs.org/",
+        "access": "public"
+    },
+    "scripts": {
+        "playground:server": "bun playground/server.ts",
+        "playground:client": "bun playground/client.ts",
+        "artifacts": "napi artifacts",
+        "bench:server": "bun benchmark/server.ts",
+        "build:release": "napi build --platform --release",
+        "build:debug": "napi build --platform",
+        "format:rs": "cargo fmt",
+        "prepublishOnly": "napi prepublish -t npm",
+        "test:js": "bun test",
+        "version": "napi version"
+    },
+    "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "@types/node": "^26.6.6",
+        "@emnapi/core": "^2.0.0-alpha.4",
+        "@emnapi/runtime": "^2.0.0-alpha.4",
+        "@napi-rs/cli": "^3.8.6",
+        "@napi-rs/wasm-runtime": "^1.2.3",
+        "@oxc-node/core": "^1.0.0",
+        "emnapi": "^2.0.0-alpha.4",
+        "husky": "^9.1.7"
+    }
+}
