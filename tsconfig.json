@@ -2,20 +2,17 @@
 	"compilerOptions": {
 		"target": "ESNext",
 		"strict": true,
-		"moduleResolution": "node",
+		"moduleResolution": "bundler",
 		"module": "esnext",
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"esModuleInterop": true,
 		"allowSyntheticDefaultImports": true,
-		"types": ["node", "bun"]
+		"types": ["node", "bun"],
+		"noUncheckedIndexedAccess": false,
+		"exactOptionalPropertyTypes": false
 	},
-	"include": [
-		"."
-	],
 	"exclude": [
-		"node_modules",
-		"benchmark",
-		"__test__"
+		"node_modules"
 	]
 }

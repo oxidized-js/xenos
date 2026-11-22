@@ -2,3 +2,18 @@ supportedArchitectures:
   os: [current, darwin, linux, win32]
   cpu: [current, x64, arm64, arm]
   libc: [current, glibc, musl]
+
+packages:
+  - packages/*
+
+catalog:
+  "@types/bun": "^1.4.4"
+  "@types/node": "^26.6.6"
+  "@emnapi/core": "^2.0.0-alpha.4"
+  "@emnapi/runtime": "^2.0.0-alpha.4"
+  "@napi-rs/cli": "^3.8.6"
+  "@napi-rs/wasm-runtime": "^1.2.3"
+  "@oxc-node/core": "^1.0.0"
+  "emnapi": "^2.0.0-alpha.4"
+  "husky": "^9.1.7"
+  "@rslib/core": "^1.0.7"

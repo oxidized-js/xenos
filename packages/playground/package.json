@@ -1,0 +1,11 @@
+{
+	"name": "@oxidized-js/playground",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "bun src/server.ts"
+	},
+	"dependencies": {
+		"@oxidized-js/oxide": "workspace:*"
+	}
+}
