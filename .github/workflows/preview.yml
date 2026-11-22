@@ -86,4 +86,13 @@ jobs:
           npx napi artifacts
           npx napi pre-publish -t npm --skip-optional-publish --no-gh-release
       - name: Publish preview (pkg.pr.new)
-        run: npx pkg-pr-new publish --pnpm ./packages/oxide_js ./packages/oxide_js/npm/*
+        run: |
+          npx pkg-pr-new publish --pnpm ./packages/oxide_js ./packages/oxide_js/npm/*
+          SHORT_SHA="${GITHUB_SHA::7}"
+          URL="https://pr.new{{ github.repository }}/@oxidized-js/oxide@${SHORT_SHA}"
+          {
+            echo "### Preview Install Command"
+            echo '```bash'
+            echo "pnpm add \${URL}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

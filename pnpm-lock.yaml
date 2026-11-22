@@ -254,8 +254,8 @@ importers:
   packages/playground:
     dependencies:
       '@oxidized-js/oxide':
-        specifier: workspace:*
-        version: link:../oxide_js
+        specifier: https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide@92b5bcd
+        version: https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide@92b5bcd
 
 packages:
 
@@ -997,6 +997,42 @@ packages:
 
   '@oxc-node/core@1.0.2':
     resolution: {integrity: sha512-wz2HsdIRG86UnqypOn48gNiB/nj++83XtI65T+DoZWTja2uW//9VrkG7WaIIo8crE42/PPwonr9+9tnCpPikJg==}
+
+  '@oxidized-js/oxide-darwin-arm64@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-darwin-arm64@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    resolution: {integrity: sha512-9P7gd2QHF0V68rFOxd+VDsvsQa90wKd4sTZt2UvWMWAJTjDtIbCKuh+8gYwxIyeQOf5AgTYVB28k9jI2Oviv6A==, tarball: https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-darwin-arm64@92b5bcddfe771a342b650ef1168ba3bce2c30fce}
+    version: 0.0.1
+    cpu: [arm64]
+    os: [darwin]
+
+  '@oxidized-js/oxide-darwin-x64@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-darwin-x64@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    resolution: {integrity: sha512-Ewe1SgAgpeHjijGpZs9dmZ/wpEZRplKfRlBPWzUGGGWoJdJwOVBoXx/AZxne/UJDyHLd1mnU1SVhiGL44WUCxQ==, tarball: https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-darwin-x64@92b5bcddfe771a342b650ef1168ba3bce2c30fce}
+    version: 0.0.1
+    cpu: [x64]
+    os: [darwin]
+
+  '@oxidized-js/oxide-linux-arm64-gnu@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-linux-arm64-gnu@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    resolution: {integrity: sha512-vkyMvWVc8p6nOGoE+tvqQaqGfENsggZNNrm42lyy0yGse0FdpshejbdVnAv0Px4eKnb/XacRxCWIv1XgdbxEMA==, tarball: https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-linux-arm64-gnu@92b5bcddfe771a342b650ef1168ba3bce2c30fce}
+    version: 0.0.1
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@oxidized-js/oxide-linux-x64-gnu@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-linux-x64-gnu@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    resolution: {integrity: sha512-uYGx10sBGAdkH6NKzZ9GOXPztZ9N31yo/1L0npdr+fxcIgKKjpLTBOv6S1qXtsio3ThV8FFMInTf5bU6RIncow==, tarball: https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-linux-x64-gnu@92b5bcddfe771a342b650ef1168ba3bce2c30fce}
+    version: 0.0.1
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@oxidized-js/oxide-win32-x64-msvc@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-win32-x64-msvc@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    resolution: {integrity: sha512-yJJwafSb+Rjkj7MsvzgSjLLvZZTyboHsoh39cHXS6JSq68DwbjzCrBUKnlq4OnrZEJ2M8Op++6jlKHNjMVvkfA==, tarball: https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-win32-x64-msvc@92b5bcddfe771a342b650ef1168ba3bce2c30fce}
+    version: 0.0.1
+    cpu: [x64]
+    os: [win32]
+
+  '@oxidized-js/oxide@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide@92b5bcd':
+    resolution: {integrity: sha512-Wf4o+XvAi1KvEKMHY4l3DexRIWtUbQEcq87ZCg7rO4tRVIWh/bAUq2o/RdNV6gbOJ5X/U1k6atvByCw+LuTmSQ==, tarball: https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide@92b5bcd}
+    version: 0.0.1
 
   '@rsbuild/core@2.3.3':
     resolution: {integrity: sha512-IdbBXZrIY16RxnQduXRrsRBQtJ/X7JkYESrk6D46WA918wrckYTBxE09vHvDxR+3JoCLE02vOm2NPBNxqaUw5A==}
@@ -2073,6 +2109,29 @@ snapshots:
       '@oxc-node/core-win32-arm64-msvc': 1.0.2
       '@oxc-node/core-win32-ia32-msvc': 1.0.2
       '@oxc-node/core-win32-x64-msvc': 1.0.2
+
+  '@oxidized-js/oxide-darwin-arm64@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-darwin-arm64@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    optional: true
+
+  '@oxidized-js/oxide-darwin-x64@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-darwin-x64@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    optional: true
+
+  '@oxidized-js/oxide-linux-arm64-gnu@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-linux-arm64-gnu@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    optional: true
+
+  '@oxidized-js/oxide-linux-x64-gnu@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-linux-x64-gnu@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    optional: true
+
+  '@oxidized-js/oxide-win32-x64-msvc@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-win32-x64-msvc@92b5bcddfe771a342b650ef1168ba3bce2c30fce':
+    optional: true
+
+  '@oxidized-js/oxide@https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide@92b5bcd':
+    optionalDependencies:
+      '@oxidized-js/oxide-darwin-arm64': https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-darwin-arm64@92b5bcddfe771a342b650ef1168ba3bce2c30fce
+      '@oxidized-js/oxide-darwin-x64': https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-darwin-x64@92b5bcddfe771a342b650ef1168ba3bce2c30fce
+      '@oxidized-js/oxide-linux-arm64-gnu': https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-linux-arm64-gnu@92b5bcddfe771a342b650ef1168ba3bce2c30fce
+      '@oxidized-js/oxide-linux-x64-gnu': https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-linux-x64-gnu@92b5bcddfe771a342b650ef1168ba3bce2c30fce
+      '@oxidized-js/oxide-win32-x64-msvc': https://pkg.pr.new/oxidized-js/oxide/@oxidized-js/oxide-win32-x64-msvc@92b5bcddfe771a342b650ef1168ba3bce2c30fce
 
   '@rsbuild/core@2.3.3':
     dependencies:

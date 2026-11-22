@@ -19,10 +19,11 @@ catalog:
   "@rslib/core": "^1.0.7"
   "@rstest/core": "^0.12.6"
   "@arethetypeswrong/cli": "^0.18.5"
-
 versioning:
   changelog:
     storage: repository
   ignore:
     - "playground"
     - "benchmark"
+
+blockExoticSubdeps: false
