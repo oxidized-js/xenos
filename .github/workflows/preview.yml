@@ -1,8 +1,8 @@
 name: Preview Build
 
 on:
-#  push:
-#    branches: ["test"]
+  push:
+    branches: ["test"]
   workflow_dispatch:
 
 concurrency:
