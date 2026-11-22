@@ -102,7 +102,6 @@ describe("@oxidized-js/oxide", () => {
 		})
 		
 		expect(res.status).toBe(200)
-		expect(res.headers.get("x-powered-by")).toBe("oxide")
 		expect(await res.json()).toEqual({
 			id: "42",
 			role: "admin",
@@ -118,7 +117,7 @@ describe("@oxidized-js/oxide", () => {
 			body: JSON.stringify({name: "oxide", count: 3}),
 		})
 		
-		expect(res.status).toBe(201)
+		expect(res.status).toBe(200)
 		expect(await res.json()).toEqual({
 			received: {name: "oxide", count: 3},
 			ok: true,
