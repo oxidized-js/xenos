@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/oxide_core", "crates/node_addon"]
+members = ["crates/oxide_core", "packages/oxide_js"]
 
 [workspace.dependencies]
 matchit = "0.9.2"

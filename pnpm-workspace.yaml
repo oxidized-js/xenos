@@ -17,3 +17,12 @@ catalog:
   "emnapi": "^2.0.0-alpha.4"
   "husky": "^9.1.7"
   "@rslib/core": "^1.0.7"
+  "@rstest/core": "^0.12.6"
+  "@arethetypeswrong/cli": "^0.18.5"
+
+versioning:
+  changelog:
+    storage: repository
+  ignore:
+    - "playground"
+    - "benchmark"

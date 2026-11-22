@@ -9,9 +9,8 @@ on:
       - "**/*.gitignore"
       - .editorconfig
       - docs/**
-      - packages/benchmark
-      - packages/playground
-      - crates/oxc_testing
+      - packages/benchmark/**
+      - packages/playground/**
   workflow_dispatch:
 
 concurrency:
@@ -26,14 +25,19 @@ jobs:
         include:
           - os: macos-latest
             target: aarch64-apple-darwin
+            test: true
           - os: macos-latest
             target: x86_64-apple-darwin
+            test: false
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            test: true
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
+            test: true
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
+            test: true
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -46,11 +50,15 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - run: pnpm install
-      - run: pnpm --filter oxide build-rs-prod --target ${{ matrix.target }}
+      - run: pnpm --filter @oxidized-js/oxide build-rs-prod --target ${{ matrix.target }}
+      - if: matrix.test
+        run: |
+          pnpm --filter @oxidized-js/oxide build-ts
+          pnpm --filter @oxidized-js/oxide test-all
       - uses: actions/upload-artifact@v4
         with:
           name: bindings-${{ matrix.target }}
-          path: packages/oxide-js/*.node
+          path: packages/oxide_js/*.node
           if-no-files-found: error
 
   preview:
@@ -65,19 +73,17 @@ jobs:
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
       - run: pnpm install
-      - run: pnpm --filter oxide build-rs-prod
-      - run: pnpm --filter oxide build-ts
+      - run: pnpm --filter @oxidized-js/oxide build-rs-prod
+      - run: pnpm --filter @oxidized-js/oxide build-ts
       - uses: actions/download-artifact@v4
         with:
-          path: packages/oxide-js/artifacts
+          path: packages/oxide_js/artifacts
           merge-multiple: true
       - name: Stage platform packages
-        working-directory: packages/oxide-js
+        working-directory: packages/oxide_js
         run: |
           npx napi create-npm-dirs
           npx napi artifacts
           npx napi pre-publish -t npm --skip-optional-publish --no-gh-release
-          cat package.json
-          npx napi version
       - name: Publish preview (pkg.pr.new)
-        run: npx pkg-pr-new publish --pnpm ./packages/oxide-js ./packages/oxide-js/npm/*
+        run: npx pkg-pr-new publish --pnpm ./packages/oxide_js ./packages/oxide_js/npm/*

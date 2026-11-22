@@ -12,7 +12,7 @@ export default defineConfig({
 			bundle: false,
 			source: {
 				entry: {
-					index: ["src/**"]
+					index: ["ts/**"]
 				}
 			},
 			output: {

@@ -11,7 +11,9 @@
 		"build:all": "pnpm --filter oxide build-all",
 		"playground": "pnpm --filter playground dev",
 		"bench": "pnpm --filter benchmark start",
-		"test": "pnpm --filter oxide-js test"
+		"test": "pnpm --filter oxide test-all",
+		"release:main": "pnpm --filter oxide release-main",
+		"version": "pnpm --filter oxide version-oxide"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",

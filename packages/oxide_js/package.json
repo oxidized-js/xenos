@@ -1,19 +1,25 @@
 {
 	"name": "@oxidized-js/oxide",
-	"version": "0.1.0",
+	"version": "0.0.0",
 	"type": "module",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/oxidation-js/oxide.git",
-		"directory": "packages/oxide-js"
+		"url": "https://github.com/oxidized-js/oxide.git",
+		"directory": "packages/oxide_js"
 	},
 	"devDependencies": {
-		"@rslib/core": "catalog:"
+		"@rslib/core": "catalog:",
+		"@rstest/core": "catalog:",
+		"@arethetypeswrong/cli": "catalog:"
 	},
 	"scripts": {
-		"build-rs-prod": "napi build --platform --release --manifest-path ../../crates/node_addon/Cargo.toml --output-dir .",
-		"build-rs-debug": "napi build --platform --manifest-path ../../crates/node_addon/Cargo.toml --output-dir .",
-		"build-ts": "rslib build"
+		"build-rs-prod": "napi build --platform --release --esm",
+		"build-rs-debug": "napi build --platform --esm",
+		"build-ts": "rslib",
+		"test-all": "attw --pack --profile esm-only . && rstest",
+		"version-oxide": "pnpm version -r",
+		"release-main": "pnpm version -r && git add . && git commit -m \"chore: release\" && git push origin main"
+
 	},
 	"publishConfig": {
 		"access": "public",
