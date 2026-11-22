@@ -1,0 +1,17 @@
+[package]
+name = "node_addon"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bytes = "1"
+oxide_core = { path = "../oxide_core" }
+napi.workspace = true
+napi-derive.workspace = true
+mimalloc = "0.1.52"
+
+[build-dependencies]
+napi-build = "2.6.0"
