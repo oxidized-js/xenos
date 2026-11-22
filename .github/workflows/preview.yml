@@ -37,7 +37,7 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - run: pnpm install
-      - run: pnpm --filter @oxidized-js/oxide build-rs-prod --target ${{ matrix.target }}
+      - run: pnpm --filter oxide build-rs-prod --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:
           name: bindings-${{ matrix.target }}
@@ -56,8 +56,8 @@ jobs:
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
       - run: pnpm install
-      - run: pnpm --filter @oxidized-js/oxide build-rs-prod
-      - run: pnpm --filter @oxidized-js/oxide build-ts
+      - run: pnpm --filter oxide build-rs-prod
+      - run: pnpm --filter oxide build-ts
       - uses: actions/download-artifact@v4
         with:
           path: packages/oxide-js/artifacts
