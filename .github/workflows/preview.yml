@@ -2,7 +2,7 @@ name: Preview Build
 
 on:
   push:
-    branches: ["test"]
+    branches: ["testing"]
   workflow_dispatch:
 
 concurrency:
