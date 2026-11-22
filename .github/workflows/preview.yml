@@ -3,6 +3,15 @@ name: Preview Build
 on:
   push:
     branches: ["testing"]
+    paths-ignore:
+      - "**/*.md"
+      - LICENSE
+      - "**/*.gitignore"
+      - .editorconfig
+      - docs/**
+      - packages/benchmark
+      - packages/playground
+      - crates/oxc_testing
   workflow_dispatch:
 
 concurrency:
