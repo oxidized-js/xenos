@@ -1,14 +1,13 @@
-name: Release
+name: Preview Build
 
 on:
-  push:
-    tags:
-      - "v*"
+#  push:
+#    branches: ["test"]
   workflow_dispatch:
 
-permissions:
-  contents: write
-  id-token: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -45,7 +44,7 @@ jobs:
           path: packages/oxide-js/*.node
           if-no-files-found: error
 
-  publish:
+  preview:
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -55,7 +54,6 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          registry-url: "https://npmjs.org"
       - uses: dtolnay/rust-toolchain@stable
       - run: pnpm install
       - run: pnpm --filter @oxidized-js/oxide build-rs-prod
@@ -63,17 +61,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: packages/oxide-js/artifacts
-      - working-directory: packages/oxide-js
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
+          merge-multiple: true
+      - name: Stage platform packages
+        working-directory: packages/oxide-js
         run: |
           npx napi create-npm-dirs
           npx napi artifacts
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            npx napi pre-publish -t npm
-            npm publish --provenance --access public
-          else
-            npx napi pre-publish -t npm --dry-run
-          fi
+          npx napi version
+      - name: Publish preview (pkg.pr.new)
+        run: npx pkg-pr-new publish --pnpm ./packages/oxide-js ./packages/oxide-js/npm/*
