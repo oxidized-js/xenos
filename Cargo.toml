@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/oxide_core", "crates/node_addon","crates/oxc_testing"]
+members = ["crates/oxide_core", "crates/node_addon"]
 
 [workspace.dependencies]
 matchit = "0.9.2"
