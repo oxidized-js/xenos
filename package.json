@@ -4,7 +4,7 @@
 	"packageManager": "pnpm@12.16.1",
 	"type": "module",
 	"scripts": {
-		"clean:rs": "pnpm --filter oxide clean-rs",
+		"clean:rs": "pnpm --filter oxide clean",
 		"build:rs:prod": "pnpm --filter oxide build-rs-prod",
 		"build:rs:debug": "pnpm --filter oxide build-rs-debug",
 		"build:ts": "pnpm --filter oxide build-ts && pnpm i",

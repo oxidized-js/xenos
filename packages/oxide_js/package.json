@@ -13,8 +13,9 @@
 		"@arethetypeswrong/cli": "catalog:"
 	},
 	"scripts": {
-		"build-rs-prod": "napi build --platform --release --esm --manifest-path ../../crates/oxide_core/Cargo.toml --output-dir .",
-		"build-rs-debug": "napi build --platform --esm --manifest-path ../../crates/oxide_core/Cargo.toml --output-dir .",
+		"clean": "rm index.d.ts && rm index.js && rm oxide.darwin-arm64.node",
+		"build-rs-prod": "napi build --platform --release --esm",
+		"build-rs-debug": "napi build --platform --esm",
 		"build-ts": "rslib build",
 		"test-all": "attw --pack --profile esm-only . && rstest",
 		"version-oxide": "pnpm version -r",
