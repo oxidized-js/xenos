@@ -1,45 +1,64 @@
+use std::any::TypeId;
+use crate::{OxideError, Result};
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
-
-use anyhow::{Context, Result};
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::header::{CONTENT_TYPE, HeaderName, HeaderValue, SET_COOKIE};
 use hyper::server::conn::http1;
 use hyper::service::service_fn;
-use hyper::{Request, Response, StatusCode};
+use hyper::{Request, Response, StatusCode, Method};
 use hyper_util::rt::TokioIo;
 use matchit::Router;
+use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::TcpListener;
 use tokio::sync::RwLock;
-
-use crate::http::{CoreRequest, CoreResponse, RouteCallback};
+use oxide_core::http::Extensions;
+use oxide_macros::generate_http_methods;
+use crate::http::{BoxFuture, CoreRequest, CoreResponse, RouteCallback};
 use crate::static_files::try_serve_static;
 
 const DEFAULT_MAX_BODY_BYTES: usize = 10 * 1024 * 1024; // 10 MB
 
-struct ServerState {
-    routers: HashMap<String, Router<Arc<RouteCallback>>>,
-    static_mounts: Vec<(String, PathBuf)>,
-    not_found_handler: Option<Arc<RouteCallback>>,
-    max_body_bytes: usize,
+pub struct RegisteredRoute {
+    pub method: &'static str,
+    pub pattern: &'static str,
+    pub handler: fn(CoreRequest) -> BoxFuture,
 }
 
-#[derive(Clone)]
+inventory::collect!(RegisteredRoute);
+
+#[derive(Default)]
+struct ServerState {
+    routers: HashMap<Method, Router<Arc<RouteCallback>>>,
+    /// Mounts for `try_sever_static`
+	static_mounts: Vec<(String, PathBuf)>,
+    /// Custom 404 handler page
+    not_found_handler: Option<Arc<RouteCallback>>,
+    max_body_bytes: usize,
+	/// Server state
+	extensions: Option<Arc<Extensions>>
+}
+
+/// Immutable snapshot created once at `listen()`
+struct FrozenServerState {
+	routers: HashMap<Method, Router<Arc<RouteCallback>>>,
+	static_mounts: Vec<(String, PathBuf)>,
+	not_found_handler: Option<Arc<RouteCallback>>,
+	max_body_bytes: usize,
+	extensions: Option<Arc<Extensions>>
+}
+
+#[derive(Clone, Default)]
 pub struct CoreServer {
     state: Arc<RwLock<ServerState>>,
 }
 
-impl Default for CoreServer {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
+#[generate_http_methods]
 impl CoreServer {
     pub fn new() -> Self {
         Self {
@@ -48,8 +67,23 @@ impl CoreServer {
                 static_mounts: Vec::new(),
                 not_found_handler: None,
                 max_body_bytes: DEFAULT_MAX_BODY_BYTES,
+	            extensions: None
             })),
         }
+    }
+
+	pub async fn manage<T: Send + Sync + 'static>(&self, value: T) {
+		let mut state = self.state.write().await;
+		let map = state.extensions.get_or_insert_with(|| Arc::new(HashMap::new()));
+		Arc::make_mut(map).insert(TypeId::of::<T>(), Arc::new(value));
+	}
+
+	pub async fn register_routes(&self) -> Result<()> {
+        for r in inventory::iter::<RegisteredRoute> {
+            let handler = r.handler;
+            self.route(r.method, r.pattern, Box::new(move |req| handler(req))).await?;
+        }
+        Ok(())
     }
 
     pub async fn set_max_body_size(&self, max_bytes: usize) {
@@ -64,11 +98,17 @@ impl CoreServer {
 
     pub async fn route(&self, method: &str, pattern: &str, handler: RouteCallback) -> Result<()> {
         let mut state = self.state.write().await;
-        let router = state.routers.entry(method.to_uppercase()).or_default();
+
+	    let parsed_method = Method::from_bytes(method.to_ascii_uppercase().as_bytes()).unwrap_or(Method::GET);
+
+        let router = state.routers.entry(parsed_method).or_default();
 
         router
             .insert(pattern.to_string(), Arc::new(handler))
-            .with_context(|| format!("Invalid route pattern: {}", pattern))?;
+            .map_err(|source| OxideError::InvalidRoute {
+	            pattern: pattern.to_string(),
+	            source
+            })?;
 
         Ok(())
     }
@@ -81,57 +121,40 @@ impl CoreServer {
         self.route(method, pattern, Box::new(move |req| Box::pin(handler(req)))).await
     }
 
-    pub async fn get<F, Fut>(&self, pattern: &str, handler: F) -> Result<()>
-    where
-        F: Fn(CoreRequest) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = CoreResponse> + Send + 'static,
-    {
-        self.on("GET", pattern, handler).await
-    }
-
-    pub async fn post<F, Fut>(&self, pattern: &str, handler: F) -> Result<()>
-    where
-        F: Fn(CoreRequest) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = CoreResponse> + Send + 'static,
-    {
-        self.on("POST", pattern, handler).await
-    }
-
-    pub async fn put<F, Fut>(&self, pattern: &str, handler: F) -> Result<()>
-    where
-        F: Fn(CoreRequest) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = CoreResponse> + Send + 'static,
-    {
-        self.on("PUT", pattern, handler).await
-    }
-
-    pub async fn patch<F, Fut>(&self, pattern: &str, handler: F) -> Result<()>
-    where
-        F: Fn(CoreRequest) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = CoreResponse> + Send + 'static,
-    {
-        self.on("PATCH", pattern, handler).await
-    }
-
-    pub async fn delete<F, Fut>(&self, pattern: &str, handler: F) -> Result<()>
-    where
-        F: Fn(CoreRequest) -> Fut + Send + Sync + 'static,
-        Fut: Future<Output = CoreResponse> + Send + 'static,
-    {
-        self.on("DELETE", pattern, handler).await
-    }
-
     pub async fn serve_static(&self, url_prefix: &str, dir_path: impl Into<PathBuf>) {
         let mut state = self.state.write().await;
         let clean_prefix = url_prefix.trim_end_matches('/').to_string();
         state.static_mounts.push((clean_prefix, dir_path.into()));
     }
 
-    pub async fn listen(&self, port: u16) -> Result<()> {
+    pub async fn listen(&self, port: u16) -> Result<()>{
         let addr = SocketAddr::from(([0, 0, 0, 0], port));
-        let listener = TcpListener::bind(addr).await.with_context(|| format!("Failed to bind port {}: {}", addr, port))?;
 
-        let state = Arc::clone(&self.state);
+        let socket = Socket::new(Domain::IPV4, Type::STREAM, Some(Protocol::TCP))?;
+
+        socket.set_reuse_address(true)?;
+
+	    // SO_REUSEPORT is only available on Linux
+        #[cfg(unix)]
+        socket.set_reuse_port(true)?;
+
+        socket.set_nonblocking(true)?;
+        socket.bind(&addr.into())?;
+        socket.listen(4096)?;
+
+        let listener = TcpListener::from_std(socket.into())?;
+
+	    // Snapshot routes once so every HTTP request runs without locks
+	    let frozen = {
+		    let mut guard = self.state.write().await;
+		    Arc::new(FrozenServerState {
+			    routers: std::mem::take(&mut guard.routers),
+			    static_mounts: std::mem::take(&mut guard.static_mounts),
+			    not_found_handler: guard.not_found_handler.take(),
+			    max_body_bytes: guard.max_body_bytes,
+			    extensions: guard.extensions.take()
+		    })
+	    };
 
         tokio::spawn(async move {
             loop {
@@ -141,7 +164,7 @@ impl CoreServer {
                 let _ = stream.set_nodelay(true);
 
                 let io = TokioIo::new(stream);
-                let state_for_conn = Arc::clone(&state);
+                let state_for_conn = Arc::clone(&frozen);
 
                 tokio::spawn(async move {
                     let service = service_fn(move |req: Request<hyper::body::Incoming>| handle_http_request(req, Arc::clone(&state_for_conn)));
@@ -156,25 +179,25 @@ impl CoreServer {
 }
 
 async fn handle_http_request(
-    req: Request<hyper::body::Incoming>, state: Arc<RwLock<ServerState>>,
+    req: Request<hyper::body::Incoming>,
+    state: Arc<FrozenServerState>,
 ) -> std::result::Result<Response<Full<Bytes>>, hyper::Error> {
-    let method = req.method().to_string();
-    let path = req.uri().path().to_string();
 
-    // 1. Check dynamic radix-tree routes
-    let (matched_route, max_body_bytes) = {
-        let guard = state.read().await;
-        let matched = guard.routers.get(&method).and_then(|router| {
-            router.at(&path).ok().map(|m| {
-                let params: Vec<(String, String)> = m.params.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-                (Arc::clone(m.value), params)
-            })
-        });
-        (matched, guard.max_body_bytes)
-    };
+    let path = req.uri().path();
+
+    // Radix-tree router that hashes `Hyper::Method` without string allocation
+	let matched_route = state.routers.get(req.method()).and_then(|router| {
+		router.at(path).ok().map(|m| {
+			let params: Vec<(String, String)> = m.params
+				.iter()
+				.map(|(k,v)| (k.to_string(), v.to_string()))
+				.collect();
+			(Arc::clone(m.value), params)
+		})
+	});
 
     if let Some((callback, params)) = matched_route {
-        let core_req = match extract_core_request(req, method, path, params, max_body_bytes).await {
+        let core_req = match extract_core_request(req, params, state.max_body_bytes, state.extensions.clone()).await {
             Ok(r) => r,
             Err(status) => return Ok(text_response(status, "Payload Too Large")),
         };
@@ -183,26 +206,15 @@ async fn handle_http_request(
         return Ok(build_hyper_response(core_res));
     }
 
-    // 2. Check static file mounts
-    if method == "GET" || method == "HEAD" {
-        let static_mounts = {
-            let guard = state.read().await;
-            guard.static_mounts.clone()
-        };
-
-        if let Some(res) = try_serve_static(&static_mounts, &path).await {
-            return Ok(res);
+        // 2. Check static file mounts
+        if !state.static_mounts.is_empty() && (req.method() == Method::GET) {
+	        if let Some(res) = try_serve_static(&state.static_mounts, &path).await {
+		        return Ok(res);
+	        }
         }
-    }
 
-    // 3. Custom 404 handler (if registered), otherwise zero-overhead native 404
-    let not_found = {
-        let guard = state.read().await;
-        guard.not_found_handler.as_ref().map(Arc::clone)
-    };
-
-    if let Some(handler) = not_found {
-        let core_req = match extract_core_request(req, method, path, Vec::new(), max_body_bytes).await {
+    if let Some(handler) = &state.not_found_handler {
+        let core_req = match extract_core_request(req, Vec::new(), state.max_body_bytes, state.extensions.clone()).await {
             Ok(r) => r,
             Err(status) => return Ok(text_response(status, "Payload Too Large")),
         };
@@ -215,35 +227,42 @@ async fn handle_http_request(
 }
 
 async fn extract_core_request(
-    req: Request<hyper::body::Incoming>, method: String, path: String, params: Vec<(String, String)>, max_body_bytes: usize,
+	req: Request<hyper::body::Incoming>,
+	params: Vec<(String, String)>,
+	max_body_bytes: usize,
+	extensions: Option<Arc<Extensions>>
 ) -> std::result::Result<CoreRequest, StatusCode> {
-    let query: Vec<(String, String)> = req
-        .uri()
-        .query()
-        .map(|q| form_urlencoded::parse(q.as_bytes()).into_owned().collect())
-        .unwrap_or_default();
+	let method = req.method().as_str().to_string();
+	let path = req.uri().path().to_string();
 
-    let mut headers = Vec::with_capacity(req.headers().len());
-    for (name, value) in req.headers() {
-        if let Ok(val_str) = value.to_str() {
-            headers.push((name.as_str().to_lowercase(), val_str.to_string()));
-        }
-    }
+	let query: Vec<(String, String)> = req
+		.uri()
+		.query()
+		.map(|q| form_urlencoded::parse(q.as_bytes()).into_owned().collect())
+		.unwrap_or_default();
 
-    let body = Limited::new(req.into_body(), max_body_bytes)
-        .collect()
-        .await
-        .map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?
-        .to_bytes();
+	let mut headers = Vec::with_capacity(req.headers().len());
+	for (name, value) in req.headers() {
+		if let Ok(val_str) = value.to_str() {
+			headers.push((name.as_str().to_lowercase(), val_str.to_string()));
+		}
+	}
 
-    Ok(CoreRequest {
-        method,
-        path,
-        params,
-        query,
-        headers,
-        body,
-    })
+	let body = Limited::new(req.into_body(), max_body_bytes)
+		.collect()
+		.await
+		.map_err(|_| StatusCode::PAYLOAD_TOO_LARGE)?
+		.to_bytes();
+
+	Ok(CoreRequest {
+		method,
+		path,
+		params,
+		query,
+		headers,
+		body,
+		extensions
+	})
 }
 
 fn build_hyper_response(core_res: CoreResponse) -> Response<Full<Bytes>> {
