@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="EMPTY_MODULE" version="4">
+  <component name="NewModuleRootManager">
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/crates/oxide_core/benches" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/oxide_core/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/oxide_core/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/oxide_core/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/oxide_macros/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/packages/oxide_js/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/packages/oxide_js/tests" isTestSource="true" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/oxide_js/dist" />
+      <excludeFolder url="file://$MODULE_DIR$/target" />
+      <excludeFolder url="file://$MODULE_DIR$/Cargo.lock" />
+      <excludeFolder url="file://$MODULE_DIR$/pnpm-lock.yaml" />
+    </content>
+    <orderEntry type="inheritedJdk" />
+    <orderEntry type="sourceFolder" forTests="false" />
+  </component>
+</module>
