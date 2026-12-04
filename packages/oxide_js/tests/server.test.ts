@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "@rstest/core"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { OxideServer } from "@oxidized-js/oxide"
 
 type AppState = {

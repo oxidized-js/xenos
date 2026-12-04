@@ -1,9 +1,4 @@
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
-
-use std::collections::HashMap;
 use std::sync::Arc;
-use std::vec;
 
 use bytes::Bytes;
 use napi::bindgen_prelude::*;
@@ -11,12 +6,13 @@ use napi::threadsafe_function::ThreadsafeFunction;
 use napi_derive::napi;
 use oxide_core::{BoxFuture, CoreRequest, CoreResponse, CoreServer};
 
-#[napi(object)]
 /// Constructing a V8 Object from a Rust HashMap inside napi-rs
 /// requires hashing and inserting every key on the V8 main thread.
+///
 /// Passing flat Vec<(String, String)> arrays (which are empty Vec::new()
 /// with zero heap allocation when unused) and lazily turning them into
 /// objects via a get headers() getter in TypeScript cuts FFI overhead dramatically:
+#[napi(object)]
 pub struct OxideRequest {
     pub method: String,
     pub path: String,
@@ -32,7 +28,7 @@ pub struct OxideResponse {
     pub status: Option<u16>,
     pub body: Buffer,
     pub content_type: Option<String>,
-    pub headers: Option<HashMap<String, String>>,
+    pub headers: Option<Vec<(String, String)>>,
     pub cookies: Option<Vec<String>>,
 }
 
@@ -49,38 +45,30 @@ fn wrap_ts_callback(handler: RouteCallback) -> Box<dyn Fn(CoreRequest) -> BoxFut
                 params: req.params.into_iter().collect(),
                 query: req.query.into_iter().collect(),
                 headers: req.headers.into_iter().collect(),
-                body: Option::from(Buffer::from(req.body.to_vec())),
+                body: if req.body.is_empty() { None } else { Some(Buffer::from(req.body.to_vec())) }
             };
 
             match ts_callback.call_async(native_req).await {
                 Ok(promise) => match promise.await {
                     Ok(res) => CoreResponse {
-                        status: Some(res.status.unwrap()),
+                        status: Some(res.status.unwrap_or(200)),
                         body: Bytes::copy_from_slice(&res.body),
                         content_type: res.content_type,
                         headers: res.headers,
                         cookies: res.cookies,
                     },
-                    Err(e) => CoreResponse {
-                        status: Some(500),
-                        body: Bytes::from(e.to_string()),
-                        ..Default::default()
-                    },
+                    Err(e) => CoreResponse::text(e.to_string()).status(500),
                 },
-                Err(e) => CoreResponse {
-                    status: Some(500),
-                    body: Bytes::from(e.to_string()),
-                    ..Default::default()
-                },
+                Err(e) => CoreResponse::text(e.to_string()).status(500),
             }
         })
     })
 }
+
 #[napi]
 pub struct Server {
     inner: CoreServer,
 }
-
 #[napi]
 impl Server {
     #[napi(constructor)]
@@ -90,48 +78,8 @@ impl Server {
 
     #[napi(ts_args_type = "method: string, pattern: string, handler: (req: OxideRequest) => Promise<OxideResponse>")]
     pub async fn route(&self, method: String, pattern: String, handler: RouteCallback) -> Result<()> {
-        let ts_callback = Arc::new(handler);
-
         self.inner
-            .route(
-                &method,
-                &pattern,
-                Box::new(move |req: CoreRequest| {
-                    let ts_callback = Arc::clone(&ts_callback);
-                    Box::pin(async move {
-                        let native_req = OxideRequest {
-                            method: req.method,
-                            path: req.path,
-                            params: req.params,
-                            query: req.query,
-                            headers: req.headers,
-                            body: Some(Buffer::from(req.body.to_vec())),
-                        };
-
-                        match ts_callback.call_async(native_req).await {
-                            Ok(promise) => match promise.await {
-                                Ok(res) => CoreResponse {
-                                    status: Some(res.status.unwrap()),
-                                    body: Bytes::copy_from_slice(&res.body),
-                                    content_type: res.content_type,
-                                    headers: res.headers,
-                                    cookies: res.cookies,
-                                },
-                                Err(e) => CoreResponse {
-                                    status: Some(500),
-                                    body: Bytes::from(e.to_string()),
-                                    ..Default::default()
-                                },
-                            },
-                            Err(e) => CoreResponse {
-                                status: Some(500),
-                                body: Bytes::from(e.to_string()),
-                                ..Default::default()
-                            },
-                        }
-                    })
-                }),
-            )
+            .route(&method, &pattern, wrap_ts_callback(handler))
             .await
             .map_err(|e| Error::from_reason(e.to_string()))
     }

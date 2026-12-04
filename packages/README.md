@@ -56,28 +56,28 @@ Prebuilt native binaries are automatically installed for:
 ## Quick Start
 
 ```ts
-import { OxideServer } from "@oxidized-js/oxide";
+import { OxideServer } from "@oxidized-js/oxide"
 
-const ox = new OxideServer();
+const ox = new OxideServer()
 
-await ox.get("/", () => "Hello from Oxide!");
+await ox.get("/", () => "Hello from Oxide!")
 
 await ox.get("/users/{id}", (ctx) => {
-  const id = ctx.param("id");
-  const role = ctx.query("role") ?? "member";
+  const id = ctx.param("id")
+  const role = ctx.query("role") ?? "member"
 
-  return { id, role };
-});
+  return { id, role }
+})
 
 await ox.post("/echo", (ctx) => {
-  const payload = ctx.json();
+  const payload = ctx.json()
   return {
     status: 201,
     body: { received: payload },
-  };
-});
+  }
+})
 
-await ox.listen(3000);
+await ox.listen(3000)
 ```
 
 ---
@@ -86,7 +86,7 @@ await ox.listen(3000);
 
 ### Responses
 Route handlers and middleware can return:
-- **Plain text:** `"Hello"` -> `200 text/plain; charset=utf-8`
+- **Plain text:** `"Hello"` -> `200 text/plain charset=utf-8`
 - **JSON:** `{ ok: true }` or `[1, 2, 3]` -> `200 application/json`
 - **Full response object:**
   ```ts
@@ -95,7 +95,7 @@ Route handlers and middleware can return:
     contentType: "application/json",
     headers: { "x-powered-by": "oxide" },
     body: { queued: true },
-  }));
+  }))
   ```
 
 ### Middleware
@@ -104,20 +104,20 @@ Middleware follows the async onion model (`await next()`), letting you run logic
 ```ts
 // Global timing middleware
 ox.use(async (ctx, next) => {
-  const start = performance.now();
-  const res = await next();
-  const ms = (performance.now() - start).toFixed(2);
-  res.headers = { ...res.headers, "x-response-time": `${ms}ms` };
-  return res;
-});
+  const start = performance.now()
+  const res = await next()
+  const ms = (performance.now() - start).toFixed(2)
+  res.headers = { ...res.headers, "x-response-time": `${ms}ms` }
+  return res
+})
 
 // Path-scoped auth middleware
 ox.use("/admin", async (ctx, next) => {
   if (ctx.header("authorization") !== "Bearer secret") {
-    return { status: 401, body: { error: "Unauthorized" } };
+    return { status: 401, body: { error: "Unauthorized" } }
   }
-  return next();
-});
+  return next()
+})
 ```
 
 ### Route Groups & Typed State
@@ -125,21 +125,21 @@ Pass a state type to `OxideServer<State>` for type-safe `ctx.set()` and `ctx.get
 
 ```ts
 type AppState = {
-  userId: string;
-};
+  userId: string
+}
 
-const ox = new OxideServer<AppState>();
+const ox = new OxideServer<AppState>()
 
 await ox.group("/api/v1", async (v1) => {
   v1.use(async (ctx, next) => {
-    ctx.set("userId", "user_123");
-    return next();
-  });
+    ctx.set("userId", "user_123")
+    return next()
+  })
 
   await v1.get("/me", (ctx) => ({
     userId: ctx.get("userId"),
-  }));
-});
+  }))
+})
 ```
 
 ### Cookies
@@ -153,39 +153,39 @@ await ox.post("/login", (ctx) => {
     sameSite: "Lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
-  });
+  })
 
-  return { loggedIn: true };
-});
+  return { loggedIn: true }
+})
 
 await ox.get("/session", (ctx) => ({
   session: ctx.cookie("session") ?? null,
-}));
+}))
 
 await ox.post("/logout", (ctx) => {
-  ctx.deleteCookie("session", { path: "/" });
-  return { loggedOut: true };
-});
+  ctx.deleteCookie("session", { path: "/" })
+  return { loggedOut: true }
+})
 ```
 
 ### Static Files
 Serve static directories directly from Rust without crossing into JavaScript:
 
 ```ts
-await ox.static("/assets", "./public");
+await ox.static("/assets", "./public")
 ```
 
 ### Error Handling, Custom 404 & Body Limits
 
 ```ts
 // Set max incoming request body size (default: 10 MB)
-ox.maxBodySize(5 * 1024 * 1024);
+ox.maxBodySize(5 * 1024 * 1024)
 
 // Custom 404 handler (runs global middleware too)
 ox.notFound((ctx) => ({
   error: "Not Found",
   path: ctx.path,
-}));
+}))
 
 // Global error handler
 ox.onError((err, ctx) => ({
@@ -194,7 +194,7 @@ ox.onError((err, ctx) => ({
     error: err instanceof Error ? err.message : "Internal Server Error",
     path: ctx.path,
   },
-}));
+}))
 ```
 
 ---
@@ -251,23 +251,23 @@ ox.onError((err, ctx) => ({
 #### `CookieOptions`
 ```ts
 interface CookieOptions {
-  path?: string;
-  domain?: string;
-  maxAge?: number;
-  expires?: Date;
-  httpOnly?: boolean;
-  secure?: boolean;
-  sameSite?: "Strict" | "Lax" | "None";
+  path?: string
+  domain?: string
+  maxAge?: number
+  expires?: Date
+  httpOnly?: boolean
+  secure?: boolean
+  sameSite?: "Strict" | "Lax" | "None"
 }
 ```
 
 #### `FullResponse`
 ```ts
 interface FullResponse {
-  status?: number;
-  body?: unknown;
-  headers?: Record<string, string>;
-  contentType?: string;
+  status?: number
+  body?: unknown
+  headers?: Record<string, string>
+  contentType?: string
 }
 ```
 
@@ -277,10 +277,10 @@ interface FullResponse {
 
 ```text
 ├── crates/
-│   ├── oxide_core/     # Pure Rust HTTP server, radix router, and static file handler
-│   └── node_addon/     # Thin napi-rs FFI bridge between Tokio and V8
+│   ├── oxide_core/     # Tokio/Hyper based HTTP server, radix router, and static file handler
+│   └── oxide_macros/   # Rocket style proc macros for route declarations
 └── packages/
-    └── oxide-js/       # TypeScript framework, middleware pipeline, and cookie helpers
+    └── oxide-js/       # napi-rs bindings for TypeScript framework, middleware pipeline, and cookie helpers
 ```
 
 ---

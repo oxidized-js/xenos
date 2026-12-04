@@ -1,6 +1,6 @@
 import type { OxideRequest } from "../index.js"
 import { parseCookies, serializeCookie } from "./cookies.js"
-import type { CookieOptions } from "./types.js"
+import type { CookieOptions } from "./types.ts"
 
 export class Context<S extends Record<string, any> = Record<string, any>> {
 	readonly method: string

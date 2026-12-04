@@ -7,74 +7,75 @@ import type {
 	Middleware,
 	MountedMiddleware,
 	RouteHandler,
-} from "./types.js"
+} from "./types.ts"
 
 export class OxideServer<S extends Record<string, any> = Record<string, any>> {
-	private oxide = new Server()
+	/**
+	 * Oxide server instance
+	 */
+	private _oxide = new Server()
 	
-	private middlewares: MountedMiddleware[] = []
+	/**
+	 * Route middleware
+	 */
+	private _middlewares: MountedMiddleware[] = []
 	
-	private errorHandler?: ErrorHandler<S>
+	/**
+	 * Optional error handler
+	 */
+	private _errorHandler?: ErrorHandler<S>
 	
-	private pendingSetup: Promise<void>[] = []
+	private _pendingSetup: Promise<void>[] = []
 	
 	maxBodySize(bytes: number): this {
-		this.pendingSetup.push(this.oxide.setMaxBodySize(bytes))
+		this._pendingSetup.push(this._oxide.setMaxBodySize(bytes))
 		return this
 	}
 	
 	notFound(handler: RouteHandler<S>): this {
-		const task = this.oxide.setNotFound((rawReq) =>
+		const task = this._oxide.setNotFound((rawReq) =>
 			this.executePipeline(rawReq, handler, [], 404),
 		)
-		this.pendingSetup.push(task)
+		this._pendingSetup.push(task)
 		return this
 	}
 	
 	onError(handler: ErrorHandler<S>): this {
-		this.errorHandler = handler
+		this._errorHandler = handler
 		return this
 	}
 	
-	use(fn: Middleware<S>): this;
-	use(prefix: string, fn: Middleware<S>): this;
+	use(fn: Middleware<S>): this
+	use(prefix: string, fn: Middleware<S>): this
 	use(prefixOrFn: string | Middleware<S>, maybeFn?: Middleware<S>): this {
 		if( typeof prefixOrFn === "function" ) {
-			this.middlewares.push({fn: prefixOrFn})
+			this._middlewares.push({fn: prefixOrFn})
 		}
 		else if( maybeFn ) {
 			const cleanPrefix =
 				prefixOrFn.endsWith("/") && prefixOrFn.length > 1
 				? prefixOrFn.slice(0, -1)
 				: prefixOrFn
-			this.middlewares.push({prefix: cleanPrefix, fn: maybeFn})
+			this._middlewares.push({prefix: cleanPrefix, fn: maybeFn})
 		}
 		return this
 	}
 	
-	async group(
-		prefix: string,
-		register: (router: RouteGroup<S>) => void | Promise<void>,
-	): Promise<this> {
-		const cleanPrefix =
-			prefix.endsWith("/") && prefix.length > 1 ? prefix.slice(0, -1) : prefix
+	async group(prefix: string, register: (router: RouteGroup<S>) => void | Promise<void>): Promise<this> {
+		const cleanPrefix = prefix.endsWith("/") && prefix.length > 1 ? prefix.slice(0, -1) : prefix
 		await register(new RouteGroup<S>(this, cleanPrefix))
 		return this
 	}
 	
-	on(
-		method: string,
-		pattern: string,
-		...handlers: [ ...Middleware<S>[], RouteHandler<S> ]
-	): Promise<void> {
+	on(method: string, pattern: string, ...handlers: [ ...Middleware<S>[], RouteHandler<S> ]): Promise<void> {
 		const handler = handlers.pop() as RouteHandler<S>
 		const routeMiddlewares = handlers as Middleware<S>[]
 		
-		const task = this.oxide.route(method.toUpperCase(), pattern, (rawReq) =>
+		const task = this._oxide.route(method.toUpperCase(), pattern, (rawReq) =>
 			this.executePipeline(rawReq, handler, routeMiddlewares, 200),
 		)
 		
-		this.pendingSetup.push(task)
+		this._pendingSetup.push(task)
 		return task
 	}
 	
@@ -99,16 +100,16 @@ export class OxideServer<S extends Record<string, any> = Record<string, any>> {
 	}
 	
 	static(urlPrefix: string, folderPath: string): Promise<void> {
-		const task = this.oxide.serveStatic(urlPrefix, folderPath)
-		this.pendingSetup.push(task)
+		const task = this._oxide.serveStatic(urlPrefix, folderPath)
+		this._pendingSetup.push(task)
 		return task
 	}
 	
 	async listen(port: number) {
-		await Promise.all(this.pendingSetup)
-		this.pendingSetup = []
+		await Promise.all(this._pendingSetup)
+		this._pendingSetup = []
 		
-		await this.oxide.listen(port)
+		await this._oxide.listen(port)
 		console.log(`Server listening on http://localhost:${ port }`)
 	}
 	
@@ -121,7 +122,7 @@ export class OxideServer<S extends Record<string, any> = Record<string, any>> {
 		const ctx = new Context<S>(rawReq)
 		
 		const chain: Middleware<S>[] = []
-		for( const m of this.middlewares ) {
+		for( const m of this._middlewares ) {
 			if( !m.prefix || ctx.path === m.prefix || ctx.path.startsWith(m.prefix + "/") ) {
 				chain.push(m.fn)
 			}
@@ -155,8 +156,8 @@ export class OxideServer<S extends Record<string, any> = Record<string, any>> {
 			}
 		}
 		catch( err ) {
-			if( this.errorHandler ) {
-				finalRes = toOxideResponse(await this.errorHandler(err, ctx), 500)
+			if( this._errorHandler ) {
+				finalRes = toOxideResponse(await this._errorHandler(err, ctx), 500)
 			}
 			else {
 				const message = err instanceof Error ? err.message : "Internal Server Error"

@@ -1,6 +1,6 @@
-export { OxideServer } from "./server.js"
-export { RouteGroup } from "./group.js"
-export { parseCookies, serializeCookie } from "./cookies.js"
+export { OxideServer } from "./server.ts"
+export { RouteGroup } from "./group.ts"
+export { parseCookies, serializeCookie } from "./cookies.ts"
 export type {
 	CookieOptions,
 	ErrorHandler,
@@ -9,5 +9,5 @@ export type {
 	Next,
 	RouteHandler,
 	RouteResult,
-} from "./types.js"
-export { Context } from "./context"
+} from "./types.ts"
+export { Context } from "./context.ts"

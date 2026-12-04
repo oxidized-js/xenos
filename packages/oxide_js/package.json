@@ -1,6 +1,6 @@
 {
 	"name": "@oxidized-js/oxide",
-	"version": "0.0.1",
+	"version": "0.0.1-beta",
 	"type": "module",
 	"repository": {
 		"type": "git",
@@ -9,15 +9,17 @@
 	},
 	"devDependencies": {
 		"@rslib/core": "catalog:",
-		"@rstest/core": "catalog:",
-		"@arethetypeswrong/cli": "catalog:"
+		"@arethetypeswrong/cli": "catalog:",
+		"@types/node": "catalog:",
+		"@types/bun": "catalog:"
 	},
 	"scripts": {
-		"clean": "rm index.d.ts && rm index.js && rm oxide.darwin-arm64.node",
+		"clean": "rm index.d.ts && rm index.js && rm *.darwin-arm64.node",
+		"playground": "bun ../playground/src/server.ts",
 		"build-rs-prod": "napi build --platform --release --esm",
 		"build-rs-debug": "napi build --platform --esm",
 		"build-ts": "rslib build",
-		"test-all": "attw --pack --profile esm-only . && rstest",
+		"test-all": "attw --pack --profile esm-only . && bun test",
 		"version-oxide": "pnpm version -r",
 		"release-main": "pnpm version -r && git add . && git commit -m \"chore: release\" && git push origin main"
 
