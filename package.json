@@ -1,7 +1,12 @@
 {
 	"name": "oxidized-js",
 	"private": true,
-	"packageManager": "pnpm@12.16.1",
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "^12.23.0"
+		}
+	},
 	"type": "module",
 	"scripts": {
 		"clean:rs": "pnpm --filter oxide clean",
