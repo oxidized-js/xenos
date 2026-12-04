@@ -1,7 +1,7 @@
 use oxide_core::{CoreResponse, CoreServer};
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
+async fn main() -> oxide_core::Result<()> {
     let server = CoreServer::new();
 
     server
