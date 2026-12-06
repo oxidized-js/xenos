@@ -6,7 +6,6 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 readme = "README.md"
-repository = "https://github.com/oxidized-js/xenos"
 homepage = "https://github.com/oxidized-js/xenos"
 documentation = "https://docs.rs/xenos"
 keywords = ["http", "web", "server", "router", "async"]
