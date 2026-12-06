@@ -1,17 +1,24 @@
 {
-	"name": "oxidized-js",
+	"name": "xenos",
 	"private": true,
-	"packageManager": "pnpm@12.16.1",
+	"devEngines": {
+		"packageManager": {
+			"name": "pnpm",
+			"version": "^12.23.0"
+		}
+	},
 	"type": "module",
 	"scripts": {
-		"clean:rs": "pnpm --filter oxide clean-rs",
+		"clean:rs": "pnpm --filter oxide clean",
 		"build:rs:prod": "pnpm --filter oxide build-rs-prod",
 		"build:rs:debug": "pnpm --filter oxide build-rs-debug",
 		"build:ts": "pnpm --filter oxide build-ts && pnpm i",
 		"build:all": "pnpm --filter oxide build-all",
 		"playground": "pnpm --filter playground dev",
 		"bench": "pnpm --filter benchmark start",
-		"test": "pnpm --filter oxide-js test"
+		"test": "pnpm --filter oxide test-all",
+		"release:main": "pnpm --filter oxide release-main",
+		"version": "pnpm --filter oxide version-oxide"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",

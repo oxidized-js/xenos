@@ -8,9 +8,10 @@
 		"noUnusedParameters": true,
 		"esModuleInterop": true,
 		"allowSyntheticDefaultImports": true,
-		"types": ["node", "bun"],
 		"noUncheckedIndexedAccess": false,
-		"exactOptionalPropertyTypes": false
+		"exactOptionalPropertyTypes": false,
+		"allowImportingTsExtensions": true,
+		"allowArbitraryExtensions": true
 	},
 	"exclude": [
 		"node_modules"

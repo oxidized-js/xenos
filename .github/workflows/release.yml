@@ -1,0 +1,114 @@
+name: Production Release
+
+on:
+  workflow_dispatch:
+
+#  push:
+#    branches: ["main"]
+#    paths:
+#      - "packages/oxide_js/package.json"
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      should_release: ${{ steps.meta.outputs.should_release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: |
+          VERSION=$(node -p "require('./packages/xenos_node_addon/package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "@oxidized-js/xenos@$VERSION" version >/dev/null 2>&1; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.should_release == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            test: true
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            test: false
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            test: true
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            test: true
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            test: true
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: pnpm install
+      - run: pnpm --filter @oxidized-js/xenos build-rs-prod --target ${{ matrix.target }}
+      - if: matrix.test
+        run: |
+          pnpm --filter @oxidized-js/xenos build-ts
+          pnpm --filter @oxidized-js/xenos test-all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bindings-${{ matrix.target }}
+          path: packages/xenos_node_addon/*.node
+          if-no-files-found: error
+
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: "https://npmjs.org"
+      - uses: dtolnay/rust-toolchain@stable
+      - run: pnpm install
+      - run: pnpm --filter @oxidized-js/xenos build-rs-prod
+      - run: pnpm --filter @oxidized-js/xenos build-ts
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages/xenos_node_addon/artifacts
+          merge-multiple: true
+      - name: Publish to npm with provenance
+        working-directory: packages/xenos_node_addon
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+        run: |
+          npx napi create-npm-dirs
+          npx napi artifacts
+          npx napi pre-publish -t npm --no-gh-release
+          npm publish --provenance --access public
+      - name: Create & push git tag
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@://github.com"
+          git tag "v$VERSION"
+          git push origin "v$VERSION"

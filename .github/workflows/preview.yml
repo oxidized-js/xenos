@@ -1,0 +1,98 @@
+name: Preview Build
+
+on:
+#  push:
+#    branches: ["testing"]
+#    paths-ignore:
+#      - "**/*.md"
+#      - LICENSE
+#      - "**/*.gitignore"
+#      - .editorconfig
+#      - docs/**
+#      - packages/**/benchmark/**
+#      - packages/**/playground/**
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            test: true
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            test: false
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            test: true
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            test: true
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            test: true
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: pnpm install
+      - run: pnpm --filter @oxidized-js/oxide build-rs-prod --target ${{ matrix.target }}
+      - if: matrix.test
+        run: |
+          pnpm --filter @oxidized-js/oxide build-ts
+          pnpm --filter @oxidized-js/oxide test-all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bindings-${{ matrix.target }}
+          path: packages/oxide_js/*.node
+          if-no-files-found: error
+
+  preview:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: pnpm install
+      - run: pnpm --filter @oxidized-js/xenos_node_addon build-rs-prod
+      - run: pnpm --filter @oxidized-js/xenos_node_addon build-ts
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages/xenos_node_addon/artifacts
+          merge-multiple: true
+      - name: Stage platform packages
+        working-directory: packages/xenos_node_addon
+        run: |
+          npx napi create-npm-dirs
+          npx napi artifacts
+          npx napi pre-publish -t npm --skip-optional-publish --no-gh-release
+      - name: Publish preview (pkg.pr.new)
+        run: |
+          npx pkg-pr-new publish --pnpm ./packages/xenos_node_addon ./packages/xenos_node_addon/npm/*
+          SHORT_SHA="${GITHUB_SHA::7}"
+          URL="https://pr.new{{ github.repository }}/@oxidized-js/xenos_node_addon@${SHORT_SHA}"
+          {
+            echo "### Preview Install Command"
+            echo '```bash'
+            echo "pnpm add \${URL}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

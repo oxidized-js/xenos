@@ -1,0 +1,13 @@
+[package]
+name = "xenos_macros"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = "3.0.10"
+quote = "1.0.47"
+darling = "0.24.1"

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="EMPTY_MODULE" version="4">
+  <component name="NewModuleRootManager">
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/crates/xenos/benches" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/xenos/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/xenos/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/xenos/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/xenos_client/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/xenos_client/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/xenos_macros/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/packages/xenos_node_addon/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/packages/xenos_node_addon/tests" isTestSource="true" />
+      <excludeFolder url="file://$MODULE_DIR$/target" />
+      <excludeFolder url="file://$MODULE_DIR$/Cargo.lock" />
+      <excludeFolder url="file://$MODULE_DIR$/pnpm-lock.yaml" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/xenos_node_addon/dist" />
+    </content>
+    <orderEntry type="inheritedJdk" />
+    <orderEntry type="sourceFolder" forTests="false" />
+  </component>
+</module>
