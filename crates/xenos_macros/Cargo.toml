@@ -3,6 +3,9 @@ name = "xenos_macros"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+readme = "README.md"
+keywords = ["http", "web", "client", "async"]
+categories = ["web-programming::http-server", "network-programming"]
 
 [lib]
 proc-macro = true

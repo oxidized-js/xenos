@@ -1,4 +1,2 @@
 node_modules
-.github
 target
-crates/xenos_client

@@ -1,0 +1,46 @@
+name: Publish to crates.io
+
+on:
+  workflow_dispatch:
+    inputs:
+      crate_dir:
+        description: 'Select crate directory to publish'
+        required: true
+        type: choice
+        options:
+          - crates/xenos
+          - crates/xenos_client
+          - crates/xenos_macros
+      dry_run:
+        description: 'Run cargo publish --dry-run only'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Optional: uncomment if you set an Environment name in crates.io Trusted Publishing
+    # environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Authenticate with crates.io
+        if: ${{ !inputs.dry_run }}
+        uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+
+      - name: Dry run publish
+        if: ${{ inputs.dry_run }}
+        run: cargo publish --dry-run --manifest-path "${{ inputs.crate_dir }}/Cargo.toml"
+
+      - name: Publish crate to crates.io
+        if: ${{ !inputs.dry_run }}
+        run: cargo publish --manifest-path "${{ inputs.crate_dir }}/Cargo.toml"
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
