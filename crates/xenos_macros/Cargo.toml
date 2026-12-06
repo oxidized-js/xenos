@@ -6,6 +6,7 @@ license.workspace = true
 readme = "README.md"
 keywords = ["http", "web", "client", "async"]
 categories = ["web-programming::http-server", "network-programming"]
+description = "Procedural macros for the [`xenos`](https://crates.io/crates/xenos) HTTP server framework."
 
 [lib]
 proc-macro = true
