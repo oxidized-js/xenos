@@ -3,9 +3,11 @@ resolver = "3"
 members = ["crates/xenos","crates/xenos_client", "crates/xenos_macros", "packages/xenos_node_addon"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
+repository = "https://github.com/oxidized-js/xenos"
+homepage = "https://github.com/oxidized-js/xenos"
 
 [workspace.dependencies]
 rustls = {version = "0.23.46", features = ["tls12", "ring", "std"]}
