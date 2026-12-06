@@ -3,7 +3,7 @@
 	"type": "module",
 	"private": true,
 	"dependencies": {
-		"@oxidized-js/oxide": "workspace:*"
+
 	},
 	"scripts": {
 		"start": "bun server.ts"

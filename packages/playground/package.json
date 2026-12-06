@@ -6,6 +6,6 @@
 		"dev": "bun src/server.ts"
 	},
 	"dependencies": {
-		"@oxidized-js/oxide": "workspace:*"
+		"@oxidized-js/xenos": "workspace:*"
 	}
 }
