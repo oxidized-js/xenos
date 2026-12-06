@@ -3,3 +3,4 @@ index.d.ts
 index.js
 dist
 node_modules
+publish.sh

@@ -1,16 +1,16 @@
 name: Preview Build
 
 on:
-  push:
-    branches: ["testing"]
-    paths-ignore:
-      - "**/*.md"
-      - LICENSE
-      - "**/*.gitignore"
-      - .editorconfig
-      - docs/**
-      - packages/benchmark/**
-      - packages/playground/**
+#  push:
+#    branches: ["testing"]
+#    paths-ignore:
+#      - "**/*.md"
+#      - LICENSE
+#      - "**/*.gitignore"
+#      - .editorconfig
+#      - docs/**
+#      - packages/**/benchmark/**
+#      - packages/**/playground/**
   workflow_dispatch:
 
 concurrency:
@@ -73,23 +73,23 @@ jobs:
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
       - run: pnpm install
-      - run: pnpm --filter @oxidized-js/oxide build-rs-prod
-      - run: pnpm --filter @oxidized-js/oxide build-ts
+      - run: pnpm --filter @oxidized-js/xenos_node_addon build-rs-prod
+      - run: pnpm --filter @oxidized-js/xenos_node_addon build-ts
       - uses: actions/download-artifact@v4
         with:
-          path: packages/oxide_js/artifacts
+          path: packages/xenos_node_addon/artifacts
           merge-multiple: true
       - name: Stage platform packages
-        working-directory: packages/oxide_js
+        working-directory: packages/xenos_node_addon
         run: |
           npx napi create-npm-dirs
           npx napi artifacts
           npx napi pre-publish -t npm --skip-optional-publish --no-gh-release
       - name: Publish preview (pkg.pr.new)
         run: |
-          npx pkg-pr-new publish --pnpm ./packages/oxide_js ./packages/oxide_js/npm/*
+          npx pkg-pr-new publish --pnpm ./packages/xenos_node_addon ./packages/xenos_node_addon/npm/*
           SHORT_SHA="${GITHUB_SHA::7}"
-          URL="https://pr.new{{ github.repository }}/@oxidized-js/oxide@${SHORT_SHA}"
+          URL="https://pr.new{{ github.repository }}/@oxidized-js/xenos_node_addon@${SHORT_SHA}"
           {
             echo "### Preview Install Command"
             echo '```bash'

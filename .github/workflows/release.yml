@@ -22,9 +22,9 @@ jobs:
       - uses: actions/checkout@v4
       - id: meta
         run: |
-          VERSION=$(node -p "require('./packages/oxide_js/package.json').version")
+          VERSION=$(node -p "require('./packages/xenos_node_addon/package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if npm view "@oxidized-js/oxide@$VERSION" version >/dev/null 2>&1; then
+          if npm view "@oxidized-js/xenos@$VERSION" version >/dev/null 2>&1; then
             echo "should_release=false" >> "$GITHUB_OUTPUT"
           else
             echo "should_release=true" >> "$GITHUB_OUTPUT"
@@ -64,15 +64,15 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - run: pnpm install
-      - run: pnpm --filter @oxidized-js/oxide build-rs-prod --target ${{ matrix.target }}
+      - run: pnpm --filter @oxidized-js/xenos build-rs-prod --target ${{ matrix.target }}
       - if: matrix.test
         run: |
-          pnpm --filter @oxidized-js/oxide build-ts
-          pnpm --filter @oxidized-js/oxide test-all
+          pnpm --filter @oxidized-js/xenos build-ts
+          pnpm --filter @oxidized-js/xenos test-all
       - uses: actions/upload-artifact@v4
         with:
           name: bindings-${{ matrix.target }}
-          path: packages/oxide_js/*.node
+          path: packages/xenos_node_addon/*.node
           if-no-files-found: error
 
   publish:
@@ -88,14 +88,14 @@ jobs:
           registry-url: "https://npmjs.org"
       - uses: dtolnay/rust-toolchain@stable
       - run: pnpm install
-      - run: pnpm --filter @oxidized-js/oxide build-rs-prod
-      - run: pnpm --filter @oxidized-js/oxide build-ts
+      - run: pnpm --filter @oxidized-js/xenos build-rs-prod
+      - run: pnpm --filter @oxidized-js/xenos build-ts
       - uses: actions/download-artifact@v4
         with:
-          path: packages/oxide_js/artifacts
+          path: packages/xenos_node_addon/artifacts
           merge-multiple: true
       - name: Publish to npm with provenance
-        working-directory: packages/oxide_js
+        working-directory: packages/xenos_node_addon
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
