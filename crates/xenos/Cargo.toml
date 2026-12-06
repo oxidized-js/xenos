@@ -6,6 +6,7 @@ license.workspace = true
 readme = "README.md"
 keywords = ["http", "web", "server", "router", "async"]
 categories = ["web-programming::http-server", "network-programming"]
+description = "HTTP framework on Hyper and Tokio with routing, request extractors, shared state, and optional route macros"
 
 [features]
 # Macro routes are the default API. Enable `http-methods` only when you want
