@@ -1,0 +1,19 @@
+[package]
+name = "xenos_node_addon"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bytes.workspace = true
+xenos = { path = "../../crates/xenos", default-features = false }
+napi = { version = "3.16.2", features = ["async", "tokio_rt"] }
+napi-derive = "3.7.1"
+form_urlencoded = "1.2.3"
+hyper = "1.12.0"
+
+[build-dependencies]
+napi-build = "2.6.0"

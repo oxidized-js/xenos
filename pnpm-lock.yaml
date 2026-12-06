@@ -209,7 +209,7 @@ catalogs:
       version: 1.4.5
     '@types/node':
       specifier: ^26.6.6
-      version: 26.6.6
+      version: 26.6.11
     emnapi:
       specifier: ^2.0.0-alpha.4
       version: 2.0.0-beta.3
@@ -253,7 +253,7 @@ importers:
     dependencies:
       '@oxidized-js/oxide':
         specifier: workspace:*
-        version: link:../oxide_js
+        version: link:../xenos_node_addon
 
   packages/oxide_js:
     devDependencies:
@@ -274,7 +274,22 @@ importers:
     dependencies:
       '@oxidized-js/oxide':
         specifier: workspace:*
-        version: link:../oxide_js
+        version: link:../xenos_node_addon
+
+  packages/xenos_node_addon:
+    devDependencies:
+      '@arethetypeswrong/cli':
+        specifier: 'catalog:'
+        version: 0.18.5
+      '@rslib/core':
+        specifier: 'catalog:'
+        version: 1.0.7(typescript@6.0.3)
+      '@types/bun':
+        specifier: 'catalog:'
+        version: 1.4.5
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
 
 packages:
 
