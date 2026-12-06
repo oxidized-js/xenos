@@ -3,7 +3,11 @@ name = "xenos_client"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/xenos_client"
 readme = "README.md"
+description = "Asynchronous HTTP/HTTPS client for Xenos, built on Hyper and Tokio"
 categories = ["network-programming", "web-programming::http-client"]
 keywords = ["http", "web", "client", "async"]
 
