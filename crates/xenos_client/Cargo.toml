@@ -9,6 +9,7 @@ description = "An asynchronous HTTP/HTTPS client crate for [`Xenos`](https://cra
 categories = ["network-programming", "web-programming::http-client"]
 keywords = ["http", "web", "client", "async"]
 
+
 [dependencies]
 bytes.workspace = true
 http = { workspace = true }
