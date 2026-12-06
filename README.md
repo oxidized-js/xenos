@@ -1,4 +1,4 @@
-# @oxidized-js/oxide
+# @oxidized-js/xenos
 
 A high-performance HTTP server framework for Node.js and Bun powered by Rust (`hyper`, `tokio`, and `matchit`) over `napi-rs`, paired with a lightweight, zero-dependency TypeScript API.
 
@@ -39,11 +39,11 @@ oha -z 10s http://localhost:3000/
 ## Installation
 
 ```bash
-pnpm add @oxidized-js/oxide
+pnpm add @oxidized-js/xenos
 # or
-npm install @oxidized-js/oxide
+npm install @oxidized-js/xenos
 # or
-bun add @oxidized-js/oxide
+bun add @oxidized-js/xenos
 ```
 
 Prebuilt native binaries are automatically installed for:
@@ -56,14 +56,14 @@ Prebuilt native binaries are automatically installed for:
 ## Quick Start
 
 ```ts
-import { OxideServer } from "@oxidized-js/oxide"
+import { XenosServer } from "@oxidized-js/xenos"
 
-const ox = new OxideServer()
+const ox = new XenosServer()
 
-await ox.get("/", () => "Hello from Oxide!")
+await ox.get("/", () => "Hello from xenos!")
 
 await ox.get("/users/{id}", (ctx) => {
-  const id = ctx.param("id");
+  const id = ctx.param("id")
   const role = ctx.query("role") ?? "member"
 
   return { id, role }
@@ -86,14 +86,14 @@ await ox.listen(3000)
 
 ### Responses
 Route handlers and middleware can return:
-- **Plain text:** `"Hello"` -> `200 text/plain; charset=utf-8`
+- **Plain text:** `"Hello"` -> `200 text/plain charset=utf-8`
 - **JSON:** `{ ok: true }` or `[1, 2, 3]` -> `200 application/json`
 - **Full response object:**
   ```ts
   await ox.get("/custom", () => ({
     status: 202,
     contentType: "application/json",
-    headers: { "x-powered-by": "oxide" },
+    headers: { "x-powered-by": "xenos" },
     body: { queued: true },
   }))
   ```
@@ -121,14 +121,14 @@ ox.use("/admin", async (ctx, next) => {
 ```
 
 ### Route Groups & Typed State
-Pass a state type to `OxideServer<State>` for type-safe `ctx.set()` and `ctx.get()` across middleware and grouped routes:
+Pass a state type to `XenosServer<State>` for type-safe `ctx.set()` and `ctx.get()` across middleware and grouped routes:
 
 ```ts
 type AppState = {
   userId: string
-};
+}
 
-const ox = new OxideServer<AppState>()
+const ox = new XenosServer<AppState>()
 
 await ox.group("/api/v1", async (v1) => {
   v1.use(async (ctx, next) => {
@@ -155,7 +155,7 @@ await ox.post("/login", (ctx) => {
     maxAge: 60 * 60 * 24 * 7,
   })
 
-  return { loggedIn: true };
+  return { loggedIn: true }
 })
 
 await ox.get("/session", (ctx) => ({
@@ -163,7 +163,7 @@ await ox.get("/session", (ctx) => ({
 }))
 
 await ox.post("/logout", (ctx) => {
-  ctx.deleteCookie("session", { path: "/" });
+  ctx.deleteCookie("session", { path: "/" })
   return { loggedOut: true }
 })
 ```
@@ -179,7 +179,7 @@ await ox.static("/assets", "./public")
 
 ```ts
 // Set max incoming request body size (default: 10 MB)
-ox.maxBodySize(5 * 1024 * 1024);
+ox.maxBodySize(5 * 1024 * 1024)
 
 // Custom 404 handler (runs global middleware too)
 ox.notFound((ctx) => ({
@@ -193,7 +193,7 @@ ox.onError((err, ctx) => ({
   body: {
     error: err instanceof Error ? err.message : "Internal Server Error",
     path: ctx.path,
-  }
+  },
 }))
 ```
 
@@ -201,7 +201,7 @@ ox.onError((err, ctx) => ({
 
 ## API Reference
 
-### `OxideServer<S>`
+### `XenosServer<S>`
 
 | Method | Signature | Description |
 | :--- | :--- | :--- |
@@ -277,10 +277,10 @@ interface FullResponse {
 
 ```text
 ├── crates/
-│   ├── oxide_core/     # Pure Rust HTTP server, radix router, and static file handler
-│   └── node_addon/     # Thin napi-rs FFI bridge between Tokio and V8
+│   ├── xenos/             # Tokio/Hyper based HTTP server, radix router, and static file handler
+│   └── xenos_macros/           # Rocket style proc macros for route declarations
 └── packages/
-    └── oxide-js/       # TypeScript framework, middleware pipeline, and cookie helpers
+    └── xenos_node_addon/       # napi-rs bindings for TypeScript framework, middleware pipeline, and cookie helpers
 ```
 
 ---
