@@ -1,8 +1,10 @@
-# xenos_client
+# NOTE: This crate is a VERY rough work in progress!! DO NOT USE IN PRODUCTION YET!
 
-An asynchronous HTTP/HTTPS client crate for Xenos, built on Hyper and Tokio.
+# Xenos Client
 
-```rust,no_run
+An asynchronous HTTP/HTTPS client crate for [`Xenos`](https://crates.io/crates/xenos), built on Hyper and Tokio.
+
+```rust
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let response = xenos_client::XenosClient::new()

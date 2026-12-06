@@ -1,6 +1,11 @@
 name: Publish to crates.io
 
 on:
+  push:
+    tags:
+      - 'xenos-v*'
+      - 'xenos_client-v*'
+      - 'xenos_macros-v*'
   workflow_dispatch:
     inputs:
       crate_dir:
@@ -20,8 +25,6 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    # Optional: uncomment if you set an Environment name in crates.io Trusted Publishing
-    # environment: release
     permissions:
       contents: read
       id-token: write
@@ -30,6 +33,19 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      - name: Resolve crate directory
+        id: target
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "dir=${{ inputs.crate_dir }}" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.ref }}" == refs/tags/xenos_macros-v* ]]; then
+            echo "dir=crates/xenos_macros" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.ref }}" == refs/tags/xenos_client-v* ]]; then
+            echo "dir=crates/xenos_client" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.ref }}" == refs/tags/xenos-v* ]]; then
+            echo "dir=crates/xenos" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Authenticate with crates.io
         if: ${{ !inputs.dry_run }}
         uses: rust-lang/crates-io-auth-action@v1
@@ -37,10 +53,10 @@ jobs:
 
       - name: Dry run publish
         if: ${{ inputs.dry_run }}
-        run: cargo publish --dry-run --manifest-path "${{ inputs.crate_dir }}/Cargo.toml"
+        run: cargo publish --dry-run --manifest-path "${{ steps.target.outputs.dir }}/Cargo.toml"
 
       - name: Publish crate to crates.io
         if: ${{ !inputs.dry_run }}
-        run: cargo publish --manifest-path "${{ inputs.crate_dir }}/Cargo.toml"
+        run: cargo publish --manifest-path "${{ steps.target.outputs.dir }}/Cargo.toml"
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

@@ -3,7 +3,9 @@ name = "xenos_client"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+documentation = "https://docs.rs/xenos_client"
 readme = "README.md"
+description = "An asynchronous HTTP/HTTPS client crate for [`Xenos`](https://crates.io/crates/xenos), built on Hyper and Tokio."
 categories = ["network-programming", "web-programming::http-client"]
 keywords = ["http", "web", "client", "async"]
 
