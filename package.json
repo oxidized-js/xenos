@@ -11,9 +11,9 @@
 	"type": "module",
 	"scripts": {
 		"clean:rs": "pnpm --filter xenos clean",
-		"build:rs:prod": "pnpm --filter xenos build-rs-prod",
+		"build:rs:prod": "pnpm --filter @oxidized-js/xenos build-rs-prod",
 		"build:rs:debug": "pnpm --filter xenos build-rs-debug",
-		"build:ts": "pnpm --filter xenos build-ts && pnpm i",
+		"build:ts": "pnpm --filter @oxidized-js/xenos build-ts && pnpm i",
 		"build:all": "pnpm --filter xenos build-all",
 		"playground": "pnpm --filter playground dev",
 		"bench": "pnpm --filter benchmark start",

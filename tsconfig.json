@@ -7,6 +7,8 @@
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"esModuleInterop": true,
+		"skipDefaultLibCheck": true,
+		"skipLibCheck": true,
 		"allowSyntheticDefaultImports": true,
 		"noUncheckedIndexedAccess": false,
 		"exactOptionalPropertyTypes": false,

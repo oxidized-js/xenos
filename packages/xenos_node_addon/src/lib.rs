@@ -100,7 +100,7 @@ impl Server {
 	}
 
 	#[napi(
-		ts_args_type = "method: string, pattern: string, handler: (req: OxideRequest) => Promise<OxideResponse>"
+		ts_args_type = "method: string, pattern: string, handler: (req: XenosRequest) => Promise<XenosResponse>"
 	)]
 	pub async fn route(
 		&self,
@@ -132,7 +132,7 @@ impl Server {
 		    .map_err(|e| Error::from_reason(e.to_string()))
 	}
 
-	#[napi(ts_args_type = "handler: (req: OxideRequest) => Promise<OxideResponse>")]
+	#[napi(ts_args_type = "handler: (req: XenosRequest) => Promise<XenosResponse>")]
 	pub async fn set_not_found(&self, handler: RouteCallback) -> Result<()> {
 		self.inner.set_not_found(wrap_ts_callback(handler)).await;
 		Ok(())
