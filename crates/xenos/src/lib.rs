@@ -80,12 +80,21 @@ pub use server::XenosServer;
 
 #[cfg(feature = "route-macros")]
 pub use inventory;
+
 #[cfg(feature = "route-macros")]
 pub use crate::server::RegisteredRoute;
+
 #[cfg(feature = "route-macros")]
 pub use xenos_macros::{delete, get, patch, post, put};
+
 #[cfg(feature = "api-error")]
 pub use xenos_macros::ApiError;
+
+#[cfg(feature = "open-api")]
+mod docs;
+
+#[cfg(feature = "open-api")]
+pub use utoipa;
 
 
 #[derive(Debug)]

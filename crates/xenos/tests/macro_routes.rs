@@ -56,7 +56,7 @@ async fn macro_error(PathParam(id): PathParam<u64>) -> Result<Json<MacroUser>, M
 		1 => Err(MacroError::Conflict),
 		_ => Ok(Json(MacroUser {
 			id,
-			app: "Oxide".to_string(),
+			app: "Xenos".to_string(),
 		})),
 	}
 }
