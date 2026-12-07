@@ -79,7 +79,7 @@ impl StaticMount {
 /// - `path` Its location
 /// ## Returns
 /// - An option containing the contents of the static directory
-pub(crate) async fn try_serve_static(
+pub(crate) async fn serve_static(
 	mounts: &[StaticMount],
 	path: &str,
 ) -> Option<Response<Full<Bytes>>> {
@@ -187,7 +187,7 @@ mod tests {
 
 		let mounts = vec![StaticMount::new("/static".to_owned(), dir.clone())];
 
-		let response = try_serve_static(&mounts, "/static/hello.txt")
+		let response = serve_static(&mounts, "/static/hello.txt")
 			.await
 			.expect("first request serves file");
 		let body = response
@@ -203,7 +203,7 @@ mod tests {
 			.await
 			.expect("remove fixture");
 		assert!(
-			try_serve_static(&mounts, "/static/hello.txt")
+			serve_static(&mounts, "/static/hello.txt")
 				.await
 				.is_some(),
 			"cached file should still be served"
@@ -259,7 +259,7 @@ mod tests {
 		let mounts = vec![StaticMount::new("/static".to_owned(), dir.clone())];
 
 		for path in ["/static", "/static/"] {
-			let response = try_serve_static(&mounts, path)
+			let response = serve_static(&mounts, path)
 				.await
 				.expect("directory index is served");
 			assert_eq!(
@@ -272,7 +272,7 @@ mod tests {
 			assert_eq!(response_body(response).await, b"<h1>home</h1>");
 		}
 
-		let response = try_serve_static(&mounts, "/static/app.css")
+		let response = serve_static(&mounts, "/static/app.css")
 			.await
 			.expect("css is served");
 		assert_eq!(
@@ -283,12 +283,12 @@ mod tests {
 			Some("text/css")
 		);
 
-		let response = try_serve_static(&mounts, "/static/nested/note.txt")
+		let response = serve_static(&mounts, "/static/nested/note.txt")
 			.await
 			.expect("nested file is served");
 		assert_eq!(response_body(response).await, b"note");
 
-		let response = try_serve_static(&mounts, "/static/data.unknown-ext")
+		let response = serve_static(&mounts, "/static/data.unknown-ext")
 			.await
 			.expect("unknown extension still serves");
 		assert_eq!(
@@ -316,19 +316,19 @@ mod tests {
 		let mounts = vec![StaticMount::new("/static".to_owned(), dir.clone())];
 
 		assert!(
-			try_serve_static(&mounts, "/static/missing.txt")
+			serve_static(&mounts, "/static/missing.txt")
 				.await
 				.is_none(),
 			"missing files are not served"
 		);
 		assert!(
-			try_serve_static(&mounts, "/static/../oxide-static-secret.txt")
+			serve_static(&mounts, "/static/../oxide-static-secret.txt")
 				.await
 				.is_none(),
 			"parent-directory traversal is rejected"
 		);
 		assert!(
-			try_serve_static(&mounts, "/static/%2e%2e/oxide-static-secret.txt")
+			serve_static(&mounts, "/static/%2e%2e/oxide-static-secret.txt")
 				.await
 				.is_none(),
 			"encoded traversal does not resolve to a cached file"
@@ -362,7 +362,7 @@ mod tests {
 			StaticMount::new("/static".to_owned(), second.clone()),
 		];
 
-		let response = try_serve_static(&mounts, "/static/app.txt")
+		let response = serve_static(&mounts, "/static/app.txt")
 			.await
 			.expect("first mount serves the file");
 		assert_eq!(response_body(response).await, b"first");

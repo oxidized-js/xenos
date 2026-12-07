@@ -1,3 +1,7 @@
+//! Zero-allocation ParamValue index ranges (Range<usize> into Parts URI path),
+//! SmallVec<[ParamValue; 4]>, GAT FromXRequest::Future<'a> = std::future::Ready<...> (zero Box::pin for sync extractors!),
+//! in-memory StaticMount cache, and a CountingAllocator unit test asserting 0 allocations on hot paths
+
 use bytes::Bytes;
 use http_body_util::Full;
 use hyper::header::{CONTENT_TYPE, HeaderName, HeaderValue, SET_COOKIE};
@@ -24,7 +28,7 @@ use tokio::sync::RwLock;
 use crate::http::{ParamValue, Params, RouteCallback, XRequest, XResponse};
 #[cfg(feature = "route-macros")]
 use crate::http::BoxFuture;
-use crate::static_files::{try_serve_static, StaticMount};
+use crate::static_files::{serve_static, StaticMount};
 use crate::{XenosError, Result};
 
 const DEFAULT_MAX_BODY_BYTES: usize = 10 * 1024 * 1024; // 10 MB
@@ -39,7 +43,7 @@ pub struct RegisteredRoute {
 #[cfg(feature = "route-macros")]
 inventory::collect!(RegisteredRoute);
 
-enum RouteEntry {
+pub enum RouteEntry {
     Static {
         status: StatusCode,
         content_type: HeaderValue,
@@ -118,7 +122,7 @@ impl XenosServer {
         state.not_found_handler = Some(handler);
     }
 
-    async fn insert_entry(&self, method: &str, pattern: &str, entry: RouteEntry) -> Result<()> {
+    pub(crate) async fn insert_entry(&self, method: &str, pattern: &str, entry: RouteEntry) -> Result<()> {
         let mut state = self.state.write().await;
         let parsed_method = Method::from_bytes(method.to_ascii_uppercase().as_bytes()).unwrap_or(Method::GET);
 
@@ -176,6 +180,19 @@ impl XenosServer {
         .await
     }
 
+	pub async fn static_html(&self, pattern: &str, body: impl Into<Bytes>) -> Result<()> {
+		self.insert_entry(
+			"GET",
+			pattern,
+			RouteEntry::Static {
+				status: StatusCode::OK,
+				content_type: HeaderValue::from_static("text/html; charset=utf-8"),
+				body: body.into(),
+			},
+		)
+		    .await
+	}
+
     pub async fn on<F, Fut>(&self, method: &str, pattern: &str, handler: F) -> Result<()>
     where
         F: Fn(XRequest) -> Fut + Send + Sync + 'static,
@@ -193,7 +210,7 @@ impl XenosServer {
     }
 
 	pub async fn listen(&self, port: u16) -> Result<()> {
-		// One worker per available core by default. `OXIDE_WORKERS` lets a
+		// One worker per available core by default. `XENOS_WORKERS` lets a
 		// deployment tune this (e.g. to leave headroom for other processes).
 		let workers = std::env::var("XENOS_WORKERS")
 			.ok()
@@ -313,7 +330,7 @@ async fn handle_http_request_local(
 	}
 
 	if !state.static_mounts.is_empty() && req.method() == Method::GET {
-		if let Some(res) = try_serve_static(&state.static_mounts, path).await {
+		if let Some(res) = serve_static(&state.static_mounts, path).await {
 			return Ok(res);
 		}
 	}
