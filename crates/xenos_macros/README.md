@@ -13,7 +13,7 @@ This crate is normally used through `xenos`; you do not need to depend on `xenos
 
 ## Installation
 
-The route macros are enabled by default with `xenos`:
+The route macros are always available with `xenos`:
 
 ```toml
 [dependencies]
@@ -24,12 +24,6 @@ To enable only API error derivation:
 
 ```toml
 xenos = { version = "0.1", default-features = false, features = ["api-error"] }
-```
-
-To enable route macros explicitly without the default feature set:
-
-```toml
-xenos = { version = "0.1", default-features = false, features = ["route-macros"] }
 ```
 
 ## Route macros
