@@ -11,6 +11,8 @@
       <sourceFolder url="file://$MODULE_DIR$/crates/xenos_macros/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/packages/xenos_node_addon/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/packages/xenos_node_addon/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/allspark/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/allspark_macros/src" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
       <excludeFolder url="file://$MODULE_DIR$/Cargo.lock" />
       <excludeFolder url="file://$MODULE_DIR$/pnpm-lock.yaml" />
