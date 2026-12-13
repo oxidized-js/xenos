@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { toOxideResponse } from "../ts/response.ts"
+import { toXenosResponse } from "../ts/response.ts"
 
-describe("toOxideResponse", () => {
-	test("passes an OxideResponse through unchanged", () => {
+describe("toXenosResponse", () => {
+	test("passes an XenosResponse through unchanged", () => {
 		const response = {
 			status: 202,
 			body: Buffer.from("accepted"),
@@ -10,11 +10,11 @@ describe("toOxideResponse", () => {
 			headers: [["x-test", "1"]] as Array<[string, string]>,
 		}
 
-		expect(toOxideResponse(response)).toBe(response)
+		expect(toXenosResponse(response)).toBe(response)
 	})
 
 	test("wraps strings as UTF-8 text with the default status", () => {
-		const response = toOxideResponse("hello")
+		const response = toXenosResponse("hello")
 
 		expect(response.status).toBe(200)
 		expect(response.contentType).toBe("text/plain; charset=utf-8")
@@ -22,7 +22,7 @@ describe("toOxideResponse", () => {
 	})
 
 	test("uses the provided default status for strings", () => {
-		const response = toOxideResponse("missing", 404)
+		const response = toXenosResponse("missing", 404)
 
 		expect(response.status).toBe(404)
 		expect(response.body).toEqual(Buffer.from("missing"))
@@ -30,7 +30,7 @@ describe("toOxideResponse", () => {
 
 	test("wraps buffers with an octet-stream content type", () => {
 		const body = Buffer.from([0, 1, 2, 3])
-		const response = toOxideResponse({ status: 201, body })
+		const response = toXenosResponse({ status: 201, body })
 
 		expect(response.status).toBe(201)
 		expect(response.contentType).toBe("application/octet-stream")
@@ -39,8 +39,8 @@ describe("toOxideResponse", () => {
 
 	test("normalizes a Buffer FullResponse with object headers", () => {
 		// Regression: this used to be mistaken for an already-built
-		// OxideResponse, leaving the object headers unconverted.
-		const response = toOxideResponse({
+		// XenosResponse, leaving the object headers unconverted.
+		const response = toXenosResponse({
 			status: 201,
 			body: Buffer.from("raw"),
 			headers: { "X-Test": "yes" },
@@ -59,11 +59,11 @@ describe("toOxideResponse", () => {
 			contentType: "application/json",
 		}
 
-		expect(toOxideResponse(response)).toBe(response)
+		expect(toXenosResponse(response)).toBe(response)
 	})
 
 	test("wraps string bodies as text and converts headers", () => {
-		const response = toOxideResponse({
+		const response = toXenosResponse({
 			status: 200,
 			body: "plain",
 			headers: { "X-Test": "yes", "X-Other": "no" },
@@ -79,7 +79,7 @@ describe("toOxideResponse", () => {
 	})
 
 	test("respects an explicit content type", () => {
-		const response = toOxideResponse({
+		const response = toXenosResponse({
 			status: 200,
 			body: "<h1>hi</h1>",
 			contentType: "text/html; charset=utf-8",
@@ -89,7 +89,7 @@ describe("toOxideResponse", () => {
 	})
 
 	test("JSON-encodes object bodies", () => {
-		const response = toOxideResponse({
+		const response = toXenosResponse({
 			status: 201,
 			body: { ok: true, count: 2 },
 		})
@@ -100,16 +100,16 @@ describe("toOxideResponse", () => {
 	})
 
 	test("JSON-encodes array and primitive bodies", () => {
-		expect(toOxideResponse({ body: [1, 2, 3] }).body).toEqual(
+		expect(toXenosResponse({ body: [1, 2, 3] }).body).toEqual(
 			Buffer.from("[1,2,3]"),
 		)
-		expect(toOxideResponse({ body: 42 }).body).toEqual(Buffer.from("42"))
-		expect(toOxideResponse({ body: true }).body).toEqual(Buffer.from("true"))
-		expect(toOxideResponse({ body: null }).body).toEqual(Buffer.from("null"))
+		expect(toXenosResponse({ body: 42 }).body).toEqual(Buffer.from("42"))
+		expect(toXenosResponse({ body: true }).body).toEqual(Buffer.from("true"))
+		expect(toXenosResponse({ body: null }).body).toEqual(Buffer.from("null"))
 	})
 
 	test("treats an absent body as JSON null", () => {
-		const response = toOxideResponse({ status: 204 })
+		const response = toXenosResponse({ status: 204 })
 
 		expect(response.status).toBe(204)
 		expect(response.contentType).toBe("application/json")
@@ -117,20 +117,20 @@ describe("toOxideResponse", () => {
 	})
 
 	test("uses the default status for full responses without a status", () => {
-		expect(toOxideResponse({ body: "x" }, 418).status).toBe(418)
-		expect(toOxideResponse({ headers: { "x": "y" } }, 202).status).toBe(202)
+		expect(toXenosResponse({ body: "x" }, 418).status).toBe(418)
+		expect(toXenosResponse({ headers: { "x": "y" } }, 202).status).toBe(202)
 	})
 
 	test("wraps top-level primitives, arrays, null, and undefined", () => {
-		expect(toOxideResponse(42).body).toEqual(Buffer.from("42"))
-		expect(toOxideResponse(false).body).toEqual(Buffer.from("false"))
-		expect(toOxideResponse([1, 2]).body).toEqual(Buffer.from("[1,2]"))
-		expect(toOxideResponse(null).body).toEqual(Buffer.from("null"))
-		expect(toOxideResponse(undefined).body).toEqual(Buffer.from("null"))
+		expect(toXenosResponse(42).body).toEqual(Buffer.from("42"))
+		expect(toXenosResponse(false).body).toEqual(Buffer.from("false"))
+		expect(toXenosResponse([1, 2]).body).toEqual(Buffer.from("[1,2]"))
+		expect(toXenosResponse(null).body).toEqual(Buffer.from("null"))
+		expect(toXenosResponse(undefined).body).toEqual(Buffer.from("null"))
 	})
 
 	test("wraps top-level plain objects as JSON", () => {
-		const response = toOxideResponse({ ok: true })
+		const response = toXenosResponse({ ok: true })
 
 		expect(response.status).toBe(200)
 		expect(response.contentType).toBe("application/json")

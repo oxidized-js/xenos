@@ -1,6 +1,6 @@
 # Allspark
 
-A lightweight, thread-per-core async runtime built on [`mio`](https://crates.io/crates/mio) with zero-allocation wakers, timers, TCP/UDP networking, and TLS.
+A lightweight, thread-per-core async runtime built on [`mio`](https://crates.io/crates/mio) with low-overhead, cross-thread task wakers, timers, TCP/UDP networking, and TLS.
 
 ## Features
 

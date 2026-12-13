@@ -1,15 +1,15 @@
-import { OxideServer } from "@oxidized-js/oxide"
+import {XenosServer } from "@oxidized-js/xenos"
 
 type AppState = { userId: string }
 
-const ox = new OxideServer<AppState>()
+const xenos = new XenosServer<AppState>()
 
-ox.onError((err, ctx) => ({
+xenos.onError((err, ctx) => ({
 	status: 500,
 	body: { error: err instanceof Error ? err.message : "Failed", path: ctx.path },
 }))
 
-await ox.group("/api/v1", async (v1) => {
+await xenos.group("/api/v1", async (v1) => {
 	v1.use(async (ctx, next) => {
 		ctx.set("userId", "user_123")
 		return next()
@@ -19,4 +19,5 @@ await ox.group("/api/v1", async (v1) => {
 		userId: ctx.get("userId"),
 	}))
 })
-await ox.listen(8000)
+console.info(`Xenos listening on http://localhost:8000/api/v1/me`)
+await xenos.listen(8000)

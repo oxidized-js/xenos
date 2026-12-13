@@ -11,7 +11,7 @@ import type {
 
 export class XenosServer<S extends Record<string, any> = Record<string, any>> {
 	/**
-	 * Oxide server instance
+	 * Xenos native server instance
 	 */
 	private _xenos = new Server()
 	

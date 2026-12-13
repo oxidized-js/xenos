@@ -3,14 +3,14 @@ import { createServer, createConnection } from "node:net"
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { OxideServer } from "../ts/index.ts"
+import { XenosServer } from "../ts/index.ts"
 import type { Middleware } from "../ts/types.ts"
 
 // Keep the number of native worker threads small so the suite stays quick.
-process.env.OXIDE_WORKERS = "1"
+process.env.XENOS_WORKERS = "1"
 
 type Started = {
-	ox: OxideServer<any>
+	ox: XenosServer<any>
 	port: number
 	base: string
 }
@@ -61,9 +61,9 @@ async function waitForPort(port: number): Promise<void> {
 }
 
 async function startServer<S extends Record<string, any> = Record<string, any>>(
-	configure: (ox: OxideServer<S>) => void | Promise<void>,
+	configure: (ox: XenosServer<S>) => void | Promise<void>,
 ): Promise<Started> {
-	const ox = new OxideServer<S>()
+	const ox = new XenosServer<S>()
 	await configure(ox)
 
 	const port = await getFreePort()
@@ -77,7 +77,7 @@ async function startServer<S extends Record<string, any> = Record<string, any>>(
 	}
 }
 
-describe("OxideServer integration", () => {
+describe("XenosServer integration", () => {
 	test("dispatches every registered HTTP method", async () => {
 		const { base } = await startServer(async (ox) => {
 			await ox.get("/method", (ctx) => ctx.method)

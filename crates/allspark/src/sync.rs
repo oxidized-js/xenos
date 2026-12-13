@@ -1,14 +1,12 @@
-use crate::reactor::with_core;
-use crate::waker::RemoteWakeHandle;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
-use std::task::{Context, Poll};
+use std::task::{Context, Poll, Waker};
 
 struct Shared<T> {
     value: Option<T>,
     closed: bool,
-    waker: Option<RemoteWakeHandle>,
+    waker: Option<Waker>,
 }
 
 pub struct Sender<T>(Arc<Mutex<Shared<T>>>);
@@ -80,15 +78,7 @@ impl<T> Future for Receiver<T> {
             return Poll::Ready(Err(RecvError));
         }
 
-        let task_idx = cx
-            .waker()
-            .data() as usize;
-        let handle = with_core(|c| RemoteWakeHandle {
-            task_idx,
-            remote_ready: Arc::clone(&c.remote_ready),
-            mio_waker: Arc::clone(&c.mio_waker),
-        });
-        guard.waker = Some(handle);
+        guard.waker = Some(cx.waker().clone());
         Poll::Pending
     }
 }

@@ -18,9 +18,14 @@ use std::time::Instant;
 pub(crate) const WAKER_TOKEN: Token = Token(usize::MAX);
 type LocalFuture = Pin<Box<dyn Future<Output = ()>>>;
 
+struct Task {
+    future: UnsafeCell<LocalFuture>,
+    waker: Waker,
+}
+
 pub(crate) struct CoreContext {
     pub(crate) registry: Rc<Registry>,
-    pub(crate) tasks: RefCell<TaskSlab<UnsafeCell<LocalFuture>>>,
+    tasks: RefCell<TaskSlab<Task>>,
     pub(crate) io_wakers: RefCell<TaskSlab<Option<Waker>>>,
     pub(crate) timers: RefCell<BinaryHeap<Reverse<TimerEntry>>>,
     pub(crate) remote_ready: Arc<Mutex<VecDeque<usize>>>,
@@ -80,10 +85,13 @@ where
     F: Future<Output = ()> + 'static,
 {
     with_core(|core| {
-        let idx = core
-            .tasks
-            .borrow_mut()
-            .insert(UnsafeCell::new(Box::pin(fut)));
+        let mut tasks = core.tasks.borrow_mut();
+        let idx = tasks.next_key();
+        let waker = create_local_waker(idx);
+        tasks.insert(Task {
+            future: UnsafeCell::new(Box::pin(fut)),
+            waker,
+        });
         push_ready(idx);
     });
 }
@@ -104,14 +112,13 @@ fn drain_ready_tasks(core: &Rc<CoreContext>, root_idx: Option<usize>) -> bool {
 			continue;
 		}
 
-		let fut_ptr: Option<*mut LocalFuture> = core
+		let task = core
 			.tasks
 			.borrow_mut()
 			.get_mut(idx)
-			.map(|cell| cell.get());
+			.map(|task| (task.future.get(), task.waker.clone()));
 
-		if let Some(ptr) = fut_ptr {
-			let waker = create_local_waker(idx);
+		if let Some((ptr, waker)) = task {
 			let mut cx = Context::from_waker(&waker);
 			let is_ready = unsafe { (*ptr).as_mut().poll(&mut cx).is_ready() };
 			if is_ready {
@@ -147,7 +154,7 @@ fn drive_once(
 		let mut timers = core.timers.borrow_mut();
 		while let Some(Reverse(top)) = timers.peek() {
 			if top.deadline <= now {
-				push_ready(top.task_idx);
+				top.waker.wake_by_ref();
 				timers.pop();
 			} else {
 				break;
@@ -195,9 +202,9 @@ pub fn block_on<F: Future>(fut: F) -> F::Output {
     let mut root_fut = Box::pin(fut);
     let mut events = Events::with_capacity(4096);
     let root_idx = usize::MAX - 1;
+    let root_waker = create_local_waker(root_idx);
 
     loop {
-        let root_waker = create_local_waker(root_idx);
         let mut cx = Context::from_waker(&root_waker);
         if let std::task::Poll::Ready(out) = root_fut
             .as_mut()
@@ -250,4 +257,69 @@ where
             .await;
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{sleep, timeout};
+    use std::sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    };
+    use std::task::Poll;
+    use std::time::Duration;
+
+    struct WaitForExternalWake {
+        waker_tx: Option<mpsc::Sender<Waker>>,
+        completed: Arc<AtomicBool>,
+    }
+
+    impl Future for WaitForExternalWake {
+        type Output = ();
+
+        fn poll(
+            self: Pin<&mut Self>,
+            cx: &mut Context<'_>,
+        ) -> Poll<Self::Output> {
+            let this = self.get_mut();
+            if let Some(tx) = this.waker_tx.take() {
+                tx.send(cx.waker().clone())
+                    .expect("test thread receives the task waker");
+                Poll::Pending
+            } else {
+                this.completed.store(true, Ordering::Release);
+                Poll::Ready(())
+            }
+        }
+    }
+
+    #[test]
+    fn wakes_spawned_tasks_from_another_thread() {
+        let (waker_tx, waker_rx) = mpsc::channel::<Waker>();
+        let completed = Arc::new(AtomicBool::new(false));
+        let wake_thread = std::thread::spawn(move || {
+            waker_rx
+                .recv_timeout(Duration::from_secs(2))
+                .expect("spawned task registers its waker")
+                .wake();
+        });
+
+        block_on(async {
+            spawn_local(WaitForExternalWake {
+                waker_tx: Some(waker_tx),
+                completed: Arc::clone(&completed),
+            });
+
+            timeout(Duration::from_secs(2), async {
+                while !completed.load(Ordering::Acquire) {
+                    sleep(Duration::from_millis(1)).await;
+                }
+            })
+            .await
+            .expect("remote wake re-schedules the task");
+        });
+
+        wake_thread.join().expect("wake thread completes");
+    }
 }

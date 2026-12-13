@@ -7,12 +7,12 @@ use std::time::{Duration, Instant};
 
 pub(crate) struct TimerEntry {
     pub(crate) deadline: Instant,
-    pub(crate) task_idx: usize,
+    pub(crate) waker: std::task::Waker,
 }
 
 impl PartialEq for TimerEntry {
     fn eq(&self, other: &Self) -> bool {
-        self.deadline == other.deadline && self.task_idx == other.task_idx
+        self.deadline == other.deadline
     }
 }
 impl Eq for TimerEntry {}
@@ -50,9 +50,6 @@ impl Future for Sleep {
         }
         if !self.registered {
             self.registered = true;
-            let task_idx = cx
-                .waker()
-                .data() as usize;
             CURRENT_CORE.with(|cell| {
                 if let Some(core) = cell
                     .borrow()
@@ -62,7 +59,7 @@ impl Future for Sleep {
                         .borrow_mut()
                         .push(Reverse(TimerEntry {
                             deadline: self.deadline,
-                            task_idx,
+                            waker: cx.waker().clone(),
                         }));
                 }
             });

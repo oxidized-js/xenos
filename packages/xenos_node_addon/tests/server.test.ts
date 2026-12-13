@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { OxideServer } from "@oxidized-js/oxide"
+import { XenosServer } from "@oxidized-js/xenos"
+
+process.env.XENOS_WORKERS = "1"
 
 type AppState = {
 	status: number
@@ -7,13 +9,13 @@ type AppState = {
 	requestId?: string
 }
 
-describe("@oxidized-js/oxide", () => {
+describe("@oxidized-js/xenos", () => {
 	const port = 3457
 	const baseUrl = `http://127.0.0.1:${ port }`
-	let ox: OxideServer<AppState>
+	let ox: XenosServer<AppState>
 	
 	beforeAll(async () => {
-		ox = new OxideServer<AppState>()
+		ox = new XenosServer<AppState>()
 		
 		// Global middleware: initializes per-request state & sets response header
 		ox.use(async (ctx, next) => {
@@ -92,7 +94,7 @@ describe("@oxidized-js/oxide", () => {
 	})
 	
 	test("resolves compiled dist/index.js entrypoint instead of src/", () => {
-		const resolved = import.meta.resolve("@oxidized-js/oxide")
+		const resolved = import.meta.resolve("@oxidized-js/xenos")
 		expect(resolved).toMatch(/\/dist\/index\.js$/)
 	})
 	

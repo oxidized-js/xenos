@@ -1,11 +1,11 @@
 {
-	"name": "@oxidized-js/benchmark",
-	"type": "module",
-	"private": true,
-	"dependencies": {
-
-	},
-	"scripts": {
-		"start": "bun server.ts"
-	}
+  "name": "@oxidized-js/benchmark",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@oxidized-js/xenos": "workspace:*"
+  },
+  "scripts": {
+    "start": "bun server.ts"
+  }
 }

@@ -18,7 +18,7 @@
 		"playground": "bun ../playground/src/server.ts",
 		"build-rs-prod": "napi build --platform --release --esm",
 		"build-rs-debug": "napi build --platform --esm",
-		"build-ts": "rslib build",
+		"build-ts": "rslib",
 		"test-all": "attw --pack --profile esm-only . && bun test",
 		"version-oxide": "pnpm version -r",
 		"release-main": "pnpm version -r && git add . && git commit -m \"chore: release\" && git push origin main"

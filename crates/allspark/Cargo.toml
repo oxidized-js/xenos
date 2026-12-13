@@ -9,7 +9,7 @@ readme = "README.md"
 documentation = "https://docs.rs/allspark"
 keywords = ["runtime", "async"]
 categories = ["web-programming", "web-programming::http-server"]
-description = "A lightweight, thread-per-core async runtime built on mio with zero-allocation wakers, timers, TCP/UDP networking, and TLS"
+description = "A lightweight, thread-per-core async runtime built on mio with cross-thread task wakers, timers, TCP/UDP networking, and TLS"
 
 [features]
 default = ["macros"]
