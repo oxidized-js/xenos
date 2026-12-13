@@ -1,16 +1,16 @@
 use serde::{Deserialize, Serialize};
 use utoipa::{OpenApi, ToSchema};
-use xenos::{get, post, Json, JsonBody, PathParam, XenosServer};
+use xenos::{Json, JsonBody, PathParam, XenosServer, get, post};
 
 #[derive(Serialize, Deserialize, ToSchema)]
 struct User {
-	id: u64,
-	name: String,
+    id: u64,
+    name: String,
 }
 
 #[derive(Deserialize, ToSchema)]
 struct CreateUser {
-	name: String,
+    name: String,
 }
 
 #[utoipa::path(
@@ -21,7 +21,10 @@ struct CreateUser {
 )]
 #[get("/users/{id}")]
 async fn get_user(PathParam(id): PathParam<u64>) -> Json<User> {
-	Json(User { id, name: "Alice".into() })
+    Json(User {
+        id,
+        name: "Alice".into(),
+    })
 }
 
 #[utoipa::path(
@@ -32,25 +35,34 @@ async fn get_user(PathParam(id): PathParam<u64>) -> Json<User> {
 )]
 #[post("/users")]
 async fn create_user(JsonBody(payload): JsonBody<CreateUser>) -> (u16, Json<User>) {
-	(201, Json(User { id: 1, name: payload.name }))
+    (
+        201,
+        Json(User {
+            id: 1,
+            name: payload.name,
+        }),
+    )
 }
 
 #[derive(OpenApi)]
-#[openapi(
-	paths(get_user, create_user),
-	components(schemas(User, CreateUser))
-)]
+#[openapi(paths(get_user, create_user), components(schemas(User, CreateUser)))]
 struct ApiDoc;
 
-#[tokio::main]
+#[allspark::main]
 async fn main() -> xenos::Result<()> {
-	let port = 8000;
+    let port = 8000;
 
-	let server = XenosServer::new();
-	server.register_routes().await?;
-	server.mount_docs(ApiDoc::openapi(), "/docs", "/openapi.json", Some("openapi.json")).await?;
-	server.listen(port).await?;
-	println!("Server listening on http://localhost:{}", port);
-	std::future::pending::<()>().await;
-	Ok(())
+    let server = XenosServer::new();
+    server
+        .register_routes()
+        .await?;
+    server
+        .mount_docs(ApiDoc::openapi(), "/docs", "/openapi.json", Some("openapi.json"))
+        .await?;
+    server
+        .listen(port)
+        .await?;
+    println!("Server listening on http://localhost:{}", port);
+    std::future::pending::<()>().await;
+    Ok(())
 }

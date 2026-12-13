@@ -12,7 +12,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ```
 
-Route macros are enabled by default. To use the direct method-builder API without default features:
+Route macros are always available. To use the direct method-builder API:
 
 ```toml
 xenos = { version = "0.1", default-features = false, features = ["http-methods"] }
@@ -93,8 +93,7 @@ For manual request handling, `XenosServer::on` accepts an async closure receivin
 
 | Feature | Description |
 | --- | --- |
-| `route-macros` | Enables route attributes and `register_routes()`. This is included in the default feature set. |
-| `api-error` | Enables the `ApiError` derive macro for mapping enum variants to structured JSON error responses. Included by `route-macros`. |
+| `api-error` | Enables the `ApiError` derive macro for mapping enum variants to structured JSON error responses. Enabled by default. |
 | `http-methods` | Adds `get`, `post`, `put`, `patch`, and `delete` builder methods to `XenosServer`. |
 
 Use the builder API by enabling `http-methods`:

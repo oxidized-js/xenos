@@ -1,6 +1,6 @@
 [package]
 name = "xenos"
-version.workspace = true
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -9,49 +9,37 @@ readme = "README.md"
 documentation = "https://docs.rs/xenos"
 keywords = ["http", "web", "server", "router", "async"]
 categories = ["web-programming::http-server", "network-programming"]
-description = "HTTP framework on Hyper and Tokio with routing, request extractors, shared state, and optional route macros"
+description = "HTTP framework on Hyper and Mio with routing, request extractors, and shared state"
 
 [features]
-# Macro routes are the default API. Enable `http-methods` only when you want
-# the `.get()` / `.post()` builder-style methods on `XenosServer`.
-default = ["route-macros"]
-route-macros = ["dep:xenos_macros", "dep:inventory", "api-error"]
-http-methods = ["dep:xenos_macros"]
-api-error = ["dep:xenos_macros"]
+default = []
 open-api = ["dep:utoipa", "dep:utoipa-scalar"]
 tower = ["dep:tower-service", "dep:tower-layer"]
+tls = ["dep:rustls"]
 
 [dependencies]
-####################
-# Workspace
-####################
 serde = {workspace = true, features = ["derive", "std"]}
-hyper = {workspace = true, features = ["http1", "server"]}
+hyper = {workspace = true, features = ["http1", "server", "http2"]}
 serde_json = {workspace = true, features = ["std"]}
-tokio = {workspace = true, features = ["fs", "rt", "rt-multi-thread", "macros", "test-util", "net", "time"] }
 http-body-util.workspace = true
-hyper-util.workspace = true
 mimalloc.workspace = true
 bytes.workspace = true
-
-####################
-# Crate Specific
-####################
-matchit = "0.9.2"
-smallvec = "1.16"
-serde_urlencoded = "0.7.1"
-form_urlencoded = "1.2.2"
-mime_guess = "2.0.5"
-socket2 = "0.6.5"
-thiserror = "2.0.21"
+matchit.workspace = true
+smallvec.workspace = true
+serde_urlencoded.workspace = true
+form_urlencoded.workspace = true
+mime_guess.workspace = true
+socket2 = {workspace = true, features = ["all"]}
+inventory.workspace = true
+rustls = {workspace = true, optional = true}
 
 ####################
 # Features
 ####################
-xenos_macros = {path = "../xenos_macros", version = "0.1.0", optional = true}
+xenos_macros = {path = "../xenos_macros", version = "0.1.0"}
+allspark = {path = "../allspark", features = ["macros"]}
 utoipa = { version = "6.0.0", features = ["openapi_extensions"], optional = true }
 utoipa-scalar = {version = "0.4.0", optional = true}
-inventory = { version = "0.3.25", optional = true }
 tower-service = { version = "0.3.3", optional = true }
 tower-layer = { version = "0.3.3", optional = true }
 
@@ -59,34 +47,20 @@ tower-layer = { version = "0.3.3", optional = true }
 criterion = { version = "0.8.2", features = ["async_tokio"] }
 
 [[example]]
-name = "basic_get"
-path = "examples/basic_get.rs"
-required-features = ["http-methods"]
+name = "basic"
+path = "examples/basic.rs"
 
 [[example]]
 name = "app_state"
 path = "examples/app_state.rs"
-required-features = ["route-macros"]
 
 [[example]]
 name = "route_params"
 path = "examples/route_params.rs"
-required-features = ["http-methods"]
-
-[[example]]
-name = "basic_post"
-path = "examples/basic_post.rs"
-required-features = ["http-methods"]
-
-[[example]]
-name = "with_new_macros"
-path = "examples/with_routing_macros.rs"
-required-features = ["route-macros"]
 
 [[example]]
 name = "ping"
 path = "examples/ping.rs"
-required-features = ["route-macros"]
 
 [[example]]
 name = "open_api"
