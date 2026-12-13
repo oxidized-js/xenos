@@ -43,7 +43,10 @@ impl ParamValue {
 
     #[inline]
     pub fn value<'a>(&self, path: &'a str) -> Option<&'a str> {
-        path.get(self.value.clone())
+        path.get(
+            self.value
+                .clone(),
+        )
     }
 }
 
@@ -71,48 +74,88 @@ pub struct XResponse {
 impl XRequest {
     #[inline]
     pub fn method(&self) -> &str {
-        self.parts.method.as_str()
+        self.parts
+            .method
+            .as_str()
     }
 
     #[inline]
     pub fn path(&self) -> &str {
-        self.parts.uri.path()
+        self.parts
+            .uri
+            .path()
     }
 
     #[inline]
     pub fn param(&self, name: &str) -> Option<&str> {
-        let path = self.parts.uri.path();
-        self.params.iter().find(|param| param.name == name).and_then(|param| param.value(path))
+        let path = self
+            .parts
+            .uri
+            .path();
+        self.params
+            .iter()
+            .find(|param| param.name == name)
+            .and_then(|param| param.value(path))
     }
 
     /// Materialize path parameters as owned `(name, value)` pairs.
     ///
     /// Useful for language bridges that need owned strings.
     pub fn param_pairs(&self) -> Vec<(String, String)> {
-        let path = self.parts.uri.path();
+        let path = self
+            .parts
+            .uri
+            .path();
         self.params
             .iter()
-            .filter_map(|param| param.value(path).map(|value| (param.name.to_string(), value.to_string())))
+            .filter_map(|param| {
+                param
+                    .value(path)
+                    .map(|value| {
+                        (
+                            param
+                                .name
+                                .to_string(),
+                            value.to_string(),
+                        )
+                    })
+            })
             .collect()
     }
 
     #[inline]
     pub fn header(&self, name: &str) -> Option<&str> {
-        self.parts.headers.get(name).and_then(|v| v.to_str().ok())
+        self.parts
+            .headers
+            .get(name)
+            .and_then(|v| {
+                v.to_str()
+                    .ok()
+            })
     }
 
     pub fn query_param(&self, name: &str) -> Option<Cow<'_, str>> {
-        let q = self.parts.uri.query()?;
-        form_urlencoded::parse(q.as_bytes()).find(|(k, _)| k == name).map(|(_, v)| v)
+        let q = self
+            .parts
+            .uri
+            .query()?;
+        form_urlencoded::parse(q.as_bytes())
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v)
     }
 
     pub async fn text(&mut self) -> Result<String, XResponse> {
-        let bytes = self.bytes().await?;
+        let bytes = self
+            .bytes()
+            .await?;
         String::from_utf8(bytes.to_vec()).map_err(|_| XResponse::text("Invalid UTF-8 body").status(400))
     }
 
     pub async fn bytes(&mut self) -> Result<Bytes, XResponse> {
-        let incoming = self.body.take().ok_or_else(|| XResponse::text("Request body already consumed").status(500))?;
+        let incoming = self
+            .body
+            .take()
+            .ok_or_else(|| XResponse::text("Request body already consumed").status(500))?;
 
         Limited::new(incoming, self.max_body_bytes)
             .collect()
@@ -176,15 +219,23 @@ where
     T: IntoXResponse,
 {
     fn into_x_response(self) -> XResponse {
-        self.1.into_x_response().status(self.0)
+        self.1
+            .into_x_response()
+            .status(self.0)
     }
 }
 
 impl<T> IntoXResponse for (hyper::StatusCode, T)
 where
-	T: IntoXResponse,{
+    T: IntoXResponse,
+{
     fn into_x_response(self) -> XResponse {
-        self.1.into_x_response().status(self.0.as_u16())
+        self.1
+            .into_x_response()
+            .status(
+                self.0
+                    .as_u16(),
+            )
     }
 }
 
@@ -255,7 +306,9 @@ impl<T: DeserializeOwned + Send + 'static> FromXRequest for JsonBody<T> {
 
     fn from_x_request(req: &mut XRequest, _: usize) -> Self::Future<'_> {
         Box::pin(async move {
-            let bytes = req.bytes().await?;
+            let bytes = req
+                .bytes()
+                .await?;
             serde_json::from_slice(&bytes)
                 .map(JsonBody)
                 .map_err(|e| XResponse::text(format!("Invalid JSON body: {e}")).status(400))
@@ -271,11 +324,28 @@ impl<T: std::str::FromStr + Send + 'static> FromXRequest for PathParam<T> {
         Self: 'a;
 
     fn from_x_request(req: &mut XRequest, idx: usize) -> Self::Future<'_> {
-        let range = req.params.get(idx).map(|param| param.value.clone());
+        let range = req
+            .params
+            .get(idx)
+            .map(|param| {
+                param
+                    .value
+                    .clone()
+            });
         let res = range
             .ok_or_else(|| XResponse::text("Missing path parameter").status(400))
-            .and_then(|range| req.parts.uri.path().get(range).ok_or_else(|| XResponse::text("Invalid path parameter").status(400)))
-            .and_then(|raw| raw.parse::<T>().map(PathParam).map_err(|_| XResponse::text("Invalid path parameter").status(400)));
+            .and_then(|range| {
+                req.parts
+                    .uri
+                    .path()
+                    .get(range)
+                    .ok_or_else(|| XResponse::text("Invalid path parameter").status(400))
+            })
+            .and_then(|raw| {
+                raw.parse::<T>()
+                    .map(PathParam)
+                    .map_err(|_| XResponse::text("Invalid path parameter").status(400))
+            });
         std::future::ready(res)
     }
 }
@@ -288,7 +358,11 @@ impl<T: DeserializeOwned + Send + 'static> FromXRequest for QueryParams<T> {
         Self: 'a;
 
     fn from_x_request(req: &mut XRequest, _: usize) -> Self::Future<'_> {
-        let res = match req.parts.uri.query() {
+        let res = match req
+            .parts
+            .uri
+            .query()
+        {
             Some(q) => serde_urlencoded::from_str::<T>(q)
                 .map(QueryParams)
                 .map_err(|e| XResponse::text(format!("Invalid query params: {e}")).status(400)),
@@ -319,7 +393,11 @@ impl<T: Send + Sync + 'static> FromXRequest for State<T> {
             .extensions
             .as_ref()
             .and_then(|ext| ext.get(&TypeId::of::<T>()))
-            .and_then(|any| Arc::clone(any).downcast::<T>().ok())
+            .and_then(|any| {
+                Arc::clone(any)
+                    .downcast::<T>()
+                    .ok()
+            })
             .map(State)
             .ok_or_else(|| {
                 XResponse::text(format!(
@@ -343,7 +421,12 @@ mod tests {
     use std::task::{Context as TaskContext, Poll, Waker};
 
     fn request(path: &str) -> XRequest {
-        let (parts, _) = Request::builder().uri(path).header("x-test", "Value").body(()).expect("valid request").into_parts();
+        let (parts, _) = Request::builder()
+            .uri(path)
+            .header("x-test", "Value")
+            .body(())
+            .expect("valid request")
+            .into_parts();
 
         XRequest {
             parts,
@@ -357,7 +440,9 @@ mod tests {
     fn params_for(path: &str, values: &[(&'static str, &str)]) -> Params {
         let mut params = Params::new();
         for (name, value) in values {
-            let start = path.find(value).expect("test value is in path");
+            let start = path
+                .find(value)
+                .expect("test value is in path");
             params.push(ParamValue::new(name, start..start + value.len()));
         }
         params
@@ -367,41 +452,88 @@ mod tests {
         let waker = Waker::noop();
         let mut context = TaskContext::from_waker(waker);
         let mut future = pin!(future);
-        match future.as_mut().poll(&mut context) {
+        match future
+            .as_mut()
+            .poll(&mut context)
+        {
             Poll::Ready(value) => value,
             Poll::Pending => panic!("synchronous extractor returned Pending"),
         }
     }
 
     fn body_text(response: XResponse) -> String {
-        String::from_utf8(response.body.to_vec()).expect("response body is UTF-8")
+        String::from_utf8(
+            response
+                .body
+                .to_vec(),
+        )
+        .expect("response body is UTF-8")
     }
 
     #[test]
     fn response_constructors_set_content_types_and_status() {
         let default = XResponse::default();
         assert_eq!(default.status, Some(200));
-        assert!(default.body.is_empty());
-        assert!(default.content_type.is_none());
-        assert!(default.headers.is_none());
-        assert!(default.cookies.is_none());
+        assert!(
+            default
+                .body
+                .is_empty()
+        );
+        assert!(
+            default
+                .content_type
+                .is_none()
+        );
+        assert!(
+            default
+                .headers
+                .is_none()
+        );
+        assert!(
+            default
+                .cookies
+                .is_none()
+        );
 
         let text = XResponse::text("hello");
         assert_eq!(text.status, Some(200));
-        assert_eq!(text.body.as_ref(), b"hello");
         assert_eq!(
-            text.content_type.as_ref().and_then(|value| value.to_str().ok()),
+            text.body
+                .as_ref(),
+            b"hello"
+        );
+        assert_eq!(
+            text.content_type
+                .as_ref()
+                .and_then(|value| value
+                    .to_str()
+                    .ok()),
             Some("text/plain; charset=utf-8")
         );
 
         let json = XResponse::json(r#"{"ok":true}"#).status(201);
         assert_eq!(json.status, Some(201));
-        assert_eq!(json.body.as_ref(), br#"{"ok":true}"#);
-        assert_eq!(json.content_type.as_ref().and_then(|value| value.to_str().ok()), Some("application/json"));
+        assert_eq!(
+            json.body
+                .as_ref(),
+            br#"{"ok":true}"#
+        );
+        assert_eq!(
+            json.content_type
+                .as_ref()
+                .and_then(|value| value
+                    .to_str()
+                    .ok()),
+            Some("application/json")
+        );
 
         let html = XResponse::html("<h1>hi</h1>");
         assert_eq!(
-            html.content_type.as_ref().and_then(|value| value.to_str().ok()),
+            html.content_type
+                .as_ref()
+                .and_then(|value| value
+                    .to_str()
+                    .ok()),
             Some("text/html; charset=utf-8")
         );
     }
@@ -409,7 +541,13 @@ mod tests {
     #[test]
     fn into_core_response_delegates_to_ok_and_err() {
         let direct = XResponse::text("direct").status(204);
-        assert_eq!(direct.clone().into_x_response().status, Some(204));
+        assert_eq!(
+            direct
+                .clone()
+                .into_x_response()
+                .status,
+            Some(204)
+        );
 
         let ok: Result<XResponse, XResponse> = Ok(XResponse::text("ok"));
         assert_eq!(body_text(ok.into_x_response()), "ok");
@@ -443,9 +581,21 @@ mod tests {
         assert_eq!(req.header("X-Test"), Some("Value"));
         assert_eq!(req.header("missing"), None);
 
-        assert_eq!(req.query_param("role").as_deref(), Some("admin"));
-        assert_eq!(req.query_param("tag").as_deref(), Some("a b"));
-        assert_eq!(req.query_param("encoded").as_deref(), Some("hello world"));
+        assert_eq!(
+            req.query_param("role")
+                .as_deref(),
+            Some("admin")
+        );
+        assert_eq!(
+            req.query_param("tag")
+                .as_deref(),
+            Some("a b")
+        );
+        assert_eq!(
+            req.query_param("encoded")
+                .as_deref(),
+            Some("hello world")
+        );
         assert_eq!(req.query_param("missing"), None);
     }
 
@@ -466,7 +616,10 @@ mod tests {
         assert_eq!(req.param("missing"), None);
         assert_eq!(
             req.param_pairs(),
-            vec![("id".to_string(), "42".to_string()), ("post".to_string(), "7".to_string()),]
+            vec![
+                ("id".to_string(), "42".to_string()),
+                ("post".to_string(), "7".to_string()),
+            ]
         );
 
         assert_eq!(req.params[0].name(), "id");
@@ -480,7 +633,8 @@ mod tests {
         let mut req = request(path);
         req.params = params_for(path, &[("id", "42")]);
 
-        let extracted = poll_ready(<PathParam<u64> as FromXRequest>::from_x_request(&mut req, 0)).expect("numeric path param extracts");
+        let extracted = poll_ready(<PathParam<u64> as FromXRequest>::from_x_request(&mut req, 0))
+            .expect("numeric path param extracts");
         assert_eq!(extracted.0, 42);
 
         let mut missing = request("/users/");
@@ -501,7 +655,9 @@ mod tests {
 
         let path = "/users/42";
         let mut out_of_bounds = request(path);
-        out_of_bounds.params.push(ParamValue::new("id", 100..105));
+        out_of_bounds
+            .params
+            .push(ParamValue::new("id", 100..105));
         let response = poll_ready(<PathParam<u64> as FromXRequest>::from_x_request(&mut out_of_bounds, 0))
             .err()
             .expect("out-of-bounds range is rejected");
@@ -523,7 +679,8 @@ mod tests {
     #[test]
     fn query_params_extractor_deserializes_and_reports_errors() {
         let mut req = request("/search?q=rust&page=2");
-        let extracted = poll_ready(<QueryParams<Search> as FromXRequest>::from_x_request(&mut req, 0)).expect("valid query params");
+        let extracted =
+            poll_ready(<QueryParams<Search> as FromXRequest>::from_x_request(&mut req, 0)).expect("valid query params");
         assert_eq!(
             extracted.0,
             Search {
@@ -547,8 +704,11 @@ mod tests {
         assert!(body_text(response).contains("Invalid query params"));
 
         let mut optional = request("/search");
-        let extracted =
-            poll_ready(<QueryParams<OptionalSearch> as FromXRequest>::from_x_request(&mut optional, 0)).expect("optional fields may be absent");
+        let extracted = poll_ready(<QueryParams<OptionalSearch> as FromXRequest>::from_x_request(
+            &mut optional,
+            0,
+        ))
+        .expect("optional fields may be absent");
         assert_eq!(extracted.0, OptionalSearch { page: None });
     }
 
@@ -561,8 +721,14 @@ mod tests {
         let mut req = request("/");
         req.extensions = Some(Arc::new(extensions));
 
-        let extracted = poll_ready(<State<AppState> as FromXRequest>::from_x_request(&mut req, 0)).expect("managed state extracts");
-        assert_eq!(extracted.0.0, 7);
+        let extracted =
+            poll_ready(<State<AppState> as FromXRequest>::from_x_request(&mut req, 0)).expect("managed state extracts");
+        assert_eq!(
+            extracted
+                .0
+                .0,
+            7
+        );
 
         let mut missing = request("/");
         let response = poll_ready(<State<AppState> as FromXRequest>::from_x_request(&mut missing, 0))

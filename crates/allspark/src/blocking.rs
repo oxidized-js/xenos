@@ -6,9 +6,10 @@ where
 	F: FnOnce() -> R + Send + 'static,
 	R: Send + 'static,
 {
-	let (tx, rx) = oneshot();
-	std::thread::spawn(move || {
-		let _ = tx.send(f());
-	});
-	rx.await.expect("spawn_blocking worker panicked")
+    let (tx, rx) = oneshot();
+    std::thread::spawn(move || {
+        let _ = tx.send(f());
+    });
+    rx.await
+        .expect("spawn_blocking worker panicked")
 }
