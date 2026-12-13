@@ -1,26 +1,27 @@
 [package]
 name = "xenos_client"
-version.workspace = true
+version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 documentation = "https://docs.rs/xenos_client"
 readme = "README.md"
-description = "Asynchronous HTTP/HTTPS client for Xenos, built on Hyper and Tokio"
+description = "Asynchronous HTTP/HTTPS client for Xenos, built on Hyper and Mio"
 categories = ["network-programming", "web-programming::http-client"]
 keywords = ["http", "web", "client", "async"]
 
 [dependencies]
+allspark = {path = "../allspark", features = ["tls"]}
+xenos = {path = "../xenos"}
 bytes.workspace = true
-http = { workspace = true }
+http.workspace = true
 hyper = { workspace = true, features = ["client", "http1"] }
-hyper-rustls = { workspace = true, default-features = false }
 http-body-util.workspace = true
-hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] }
+hyper-util = { workspace = true, features = ["client-legacy", "http1"] }
+tower-service = "0.3.3"
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
-tokio = {workspace = true, features = ["net", "macros", "rt-multi-thread"]}
 
 [[example]]
 name = "basic_get"
