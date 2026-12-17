@@ -7,15 +7,6 @@
 ```toml
 [dependencies]
 xenos = "0.1"
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-```
-
-Route macros are always available. To use the direct method-builder API:
-
-```toml
-xenos = { version = "0.1", default-features = false, features = ["http-methods"] }
 ```
 
 ## Quick start
@@ -37,14 +28,12 @@ async fn get_user(PathParam(id): PathParam<u64>) -> Json<User> {
     Json(User { id, name: "Ada" })
 }
 
-#[tokio::main]
+#[xenos::main]
 async fn main() -> xenos::Result<()> {
     let server = XenosServer::new();
     server.register_routes().await?;
     server.listen(8000).await?;
 
-    // `listen` starts the server workers and returns after startup.
-    std::future::pending::<()>().await;
     Ok(())
 }
 ```
@@ -93,27 +82,36 @@ For manual request handling, `XenosServer::on` accepts an async closure receivin
 
 | Feature | Description |
 | --- | --- |
-| `api-error` | Enables the `ApiError` derive macro for mapping enum variants to structured JSON error responses. Enabled by default. |
-| `http-methods` | Adds `get`, `post`, `put`, `patch`, and `delete` builder methods to `XenosServer`. |
+| `open-api` | OpenAPI integration via `Utopia`. |
+| `tls` | Adds HTTP/2 and TLS features. |
+| `tower` | Enables generic `Tower` middleware and middleware layers compatible with Hyper services. |
 
-Use the builder API by enabling `http-methods`:
+### Tower and Hyper middleware
 
-```rust
-use xenos::{XResponse, XenosServer};
+Enable the `tower` feature to use `xenos::middleware`:
 
-#[tokio::main]
-async fn main() -> xenos::Result<()> {
-    let server = XenosServer::new();
-    server
-        .get("/", |_request| async { XResponse::text("Hello, world!") })
-        .await?;
-    server.listen(8000).await?;
-    std::future::pending::<()>().await;
-    Ok(())
-}
+```toml
+xenos = { version = "0.1", features = ["tower"] }
 ```
 
-The builder methods do not require route macros or `register_routes()`. The lower-level `route(method, pattern, handler)` and `on(method, pattern, handler)` methods are also available.
+`MiddlewareLayer` wraps a generic Tower `Service`; `HyperMiddlewareLayer` wraps a Hyper `Service`. Each middleware receives the request and a `Next` handle. Call `next.run(request).await` to continue to the inner service, or return a response directly to short-circuit. The generic Tower layer delegates readiness checks and requires the wrapped service to be `Clone`.
+
+```rust,ignore
+use hyper::{body::Incoming, header::{HeaderName, HeaderValue}, Request};
+use xenos::middleware::{HyperMiddlewareLayer, HyperNext};
+
+let layer = HyperMiddlewareLayer::new(
+    |request: Request<Incoming>, next: HyperNext<AppService>| async move {
+        let mut response = next.run(request).await?;
+        response.headers_mut().insert(
+            HeaderName::from_static("x-powered-by"),
+            HeaderValue::from_static("xenos"),
+        );
+        Ok(response)
+    },
+);
+let service = layer.layer(app_service);
+```
 
 To derive API errors, annotate each enum variant with an HTTP status and application error code. An optional `msg` overrides the message generated from the error's `Display` implementation:
 

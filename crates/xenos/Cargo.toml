@@ -31,17 +31,17 @@ form_urlencoded.workspace = true
 mime_guess.workspace = true
 socket2 = {workspace = true, features = ["all"]}
 inventory.workspace = true
-rustls = {workspace = true, optional = true}
+xenos_macros = {path = "../xenos_macros", version = "0.1.0"}
+allspark = {path = "../allspark", features = ["macros"]}
 
 ####################
 # Features
 ####################
-xenos_macros = {path = "../xenos_macros", version = "0.1.0"}
-allspark = {path = "../allspark", features = ["macros"]}
 utoipa = { version = "6.0.0", features = ["openapi_extensions"], optional = true }
 utoipa-scalar = {version = "0.4.0", optional = true}
 tower-service = { version = "0.3.3", optional = true }
 tower-layer = { version = "0.3.3", optional = true }
+rustls = {workspace = true, optional = true}
 
 [dev-dependencies]
 criterion = { version = "0.8.2", features = ["async_tokio"] }
@@ -66,6 +66,11 @@ path = "examples/ping.rs"
 name = "open_api"
 path = "examples/open_api.rs"
 required-features = ["open-api"]
+
+[[example]]
+name = "middleware"
+path = "examples/middleware.rs"
+required-features = ["tower"]
 
 [[bench]]
 name = "router"

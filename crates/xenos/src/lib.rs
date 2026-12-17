@@ -1,6 +1,8 @@
 extern crate self as xenos;
 
 mod http;
+#[cfg(feature = "tower")]
+pub mod middleware;
 mod server;
 mod static_files;
 
