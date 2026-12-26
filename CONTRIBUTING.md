@@ -1,7 +1,7 @@
 
-# Contributing to Synergy-Js
+# Contributing to Xenos
 
-## Thank you for your interest in contributing to Synergy-Js! 
+## Thank you for your interest in contributing to Xenos! 
 Whether you are fixing a bug, proposing a new feature, or improving documentation, your help is appreciated.
 
 ## How to Contribute
