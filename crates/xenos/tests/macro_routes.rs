@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use support::{request, start};
 use xenos::{ApiError, Json, JsonBody, PathParam, State, XenosServer, get, post};
 
+#[derive(Clone)]
 struct Config {
     app: String,
 }
@@ -15,7 +16,10 @@ struct MacroUser {
 }
 
 #[get("/macro/users/{id}")]
-async fn macro_user(State(config): State<Config>, PathParam(id): PathParam<u64>) -> Json<MacroUser> {
+async fn macro_user(
+    State(config): State<Config>,
+    PathParam(id): PathParam<u64>,
+) -> Json<MacroUser> {
     Json(MacroUser {
         id,
         app: config
@@ -61,15 +65,17 @@ async fn macro_error(PathParam(id): PathParam<u64>) -> Result<Json<MacroUser>, M
 #[allspark::test]
 async fn macro_routes_state_json_body_and_api_errors() {
     let server = XenosServer::new();
-    server
-        .manage(Config {
-            app: "Xenos".to_string(),
-        })
-        .await;
+
+    server.manage(Config {
+        app: "Xenos".to_string(),
+    });
+
     let port = start(&server).await;
 
     let response = request(port, "GET", "/macro/users/42", &[], b"");
+
     assert_eq!(response.status, 200);
+
     assert_eq!(
         serde_json::from_slice::<MacroUser>(&response.body).expect("valid JSON"),
         MacroUser {
@@ -85,7 +91,9 @@ async fn macro_routes_state_json_body_and_api_errors() {
         &[("content-type", "application/json")],
         br#"{"id":7,"app":"Client"}"#,
     );
+
     assert_eq!(response.status, 200);
+
     assert_eq!(
         serde_json::from_slice::<MacroUser>(&response.body).expect("valid JSON"),
         MacroUser {
@@ -95,7 +103,9 @@ async fn macro_routes_state_json_body_and_api_errors() {
     );
 
     let response = request(port, "GET", "/macro/error/0", &[], b"");
+
     assert_eq!(response.status, 404);
+
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&response.body).expect("valid JSON"),
         serde_json::json!({
@@ -107,7 +117,9 @@ async fn macro_routes_state_json_body_and_api_errors() {
     );
 
     let response = request(port, "GET", "/macro/error/1", &[], b"");
+
     assert_eq!(response.status, 409);
+
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&response.body).expect("valid JSON"),
         serde_json::json!({
@@ -119,7 +131,9 @@ async fn macro_routes_state_json_body_and_api_errors() {
     );
 
     let response = request(port, "GET", "/macro/error/2", &[], b"");
+
     assert_eq!(response.status, 200);
+
     assert_eq!(
         serde_json::from_slice::<MacroUser>(&response.body).expect("valid JSON"),
         MacroUser {

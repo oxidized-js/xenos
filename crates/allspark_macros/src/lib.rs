@@ -23,7 +23,8 @@ pub fn test(_attr: TokenStream, item: TokenStream) -> TokenStream {
                 ::allspark::block_on(async move #body)
             }
         }
-    } else {
+    }
+    else {
         quote! {
             #[::core::prelude::v1::test]
             #(#attrs)*
@@ -49,9 +50,12 @@ pub fn main(attr: TokenStream, item: TokenStream) -> TokenStream {
         .asyncness
         .is_none()
     {
-        return syn::Error::new_spanned(sig.fn_token, "#[allspark::main] can only be used on async functions")
-            .to_compile_error()
-            .into();
+        return syn::Error::new_spanned(
+            sig.fn_token,
+            "#[allspark::main] can only be used on async functions",
+        )
+        .to_compile_error()
+        .into();
     }
 
     let keep_alive = match arg {
@@ -72,7 +76,8 @@ pub fn main(attr: TokenStream, item: TokenStream) -> TokenStream {
                 __res
             })
         }
-    } else {
+    }
+    else {
         quote! {
             ::allspark::block_on(async move #body)
         }

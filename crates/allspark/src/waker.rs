@@ -1,9 +1,10 @@
-use mio::Waker as MioWaker;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::task::{Wake, Waker};
 use std::thread::{self, ThreadId};
+
+use mio::Waker as MioWaker;
 
 thread_local! {
     pub(crate) static LOCAL_READY: RefCell<VecDeque<usize>> = RefCell::new(VecDeque::with_capacity(4096));
@@ -40,7 +41,8 @@ impl Wake for TaskWakeData {
     fn wake_by_ref(self: &Arc<Self>) {
         if thread::current().id() == self.owner {
             push_ready(self.task_idx);
-        } else {
+        }
+        else {
             self.remote_ready
                 .lock()
                 .unwrap()

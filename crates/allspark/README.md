@@ -8,8 +8,8 @@ A lightweight, thread-per-core async runtime built on [`mio`](https://crates.io/
 - The default `macros` feature provides `#[allspark::main]` and `#[allspark::test]`.
 - `run_worker` accepts connections from a non-blocking standard TCP listener and runs a connection future for each accepted stream.
 - `TcpListener`, `UdpSocket`, and `MioIo` provide async readiness-based networking.
-- `MioIo` implements Hyper's `hyper::rt::Read` and `hyper::rt::Write` traits.
-- The optional `tls` feature provides a rustls client stream with WebPKI root certificates.
+- `MioIo` provides async readiness-based reads and writes for TCP streams.
+- The optional `tls` feature provides rustls client and server streams; the default client configuration trusts WebPKI roots.
 - `sleep` and `timeout` provide timer futures driven by the reactor.
 - `spawn_blocking` runs a closure on a separate OS thread.
 - `oneshot` provides a one-value channel between tasks or threads.
@@ -88,41 +88,6 @@ async fn main() {
 
 Spawned local tasks do not need to be `Send`. They are driven by the same runtime worker as the future that spawned them.
 
-## Serving Hyper connections
-
-`run_worker` takes ownership of a standard TCP listener and passes each accepted connection to the supplied future. The listener must be non-blocking. `MioIo` implements Hyper's runtime I/O traits, so it can be passed directly to Hyper's HTTP/1 connection builder.
-
-```rust
-use allspark::{run_worker, MioIo};
-use bytes::Bytes;
-use http_body_util::Full;
-use hyper::server::conn::http1;
-use hyper::service::service_fn;
-use hyper::{Request, Response};
-use std::convert::Infallible;
-
-fn main() -> std::io::Result<()> {
-    let listener = std::net::TcpListener::bind("127.0.0.1:3000")?;
-    listener.set_nonblocking(true)?;
-
-    run_worker(listener, |io: MioIo| async move {
-        let service = service_fn(|_request: Request<hyper::body::Incoming>| async {
-            Ok::<_, Infallible>(Response::new(Full::new(Bytes::from_static(b"Hello!"))))
-        });
-
-        if let Err(error) = http1::Builder::new()
-            .serve_connection(io, service)
-            .await
-        {
-            eprintln!("connection error: {error}");
-        }
-    })
-}
-```
-
-This example also needs `hyper`, `bytes`, and `http-body-util` as dependencies.
-`run_worker` runs on the calling thread and serves connections until an I/O error stops the worker.
-
 ## Networking
 
 `TcpListener::bind` and `UdpSocket::bind` register sockets with the current runtime. Their async methods wait for readiness without blocking the worker:
@@ -141,9 +106,9 @@ allspark::block_on(async {
 });
 ```
 
-`MioIo::connect` creates an outbound TCP stream. `MioIo::read` and `MioIo::write_all` are async helpers; the type also implements Hyper's `Read` and `Write` traits.
+`MioIo::connect` creates an outbound TCP stream. `MioIo::read` and `MioIo::write_all` are async helpers for stream I/O.
 
-With the `tls` feature enabled, `TlsClientConfig::default()` trusts the WebPKI root set and `TlsStream::connect` performs a hostname-verified TLS client handshake over a `MioIo`.
+With the `tls` feature enabled, `default_client_config()` trusts the WebPKI root set and `TlsStream::connect` performs a hostname-verified TLS client handshake over a `MioIo`. `RtlsStream::accept` provides the corresponding server-side handshake with a caller-configured `rustls::ServerConfig`.
 
 ## Timers and blocking work
 
