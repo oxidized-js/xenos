@@ -1,10 +1,7 @@
 {
-	"name": "@oxidized-js/playground",
+	"name": "xenos-playground",
 	"private": true,
 	"type": "module",
-	"scripts": {
-		"dev": "bun src/server.ts"
-	},
 	"dependencies": {
 		"@oxidized-js/xenos": "workspace:*"
 	}

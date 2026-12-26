@@ -1,0 +1,20 @@
+{
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"lib": [
+			"dom",
+			"esnext"
+		],
+		"jsx": "react-jsx",
+		"jsxImportSource": "@synergy-js/altera",
+		"rootDir": "src",
+		"outDir": "./dist",
+		"declarationDir": "./dist",
+		"isolatedDeclarations": true
+	},
+	"exclude": [
+		"tests",
+		"playground",
+		"./rstack.config.ts"
+	]
+}

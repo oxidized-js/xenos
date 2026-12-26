@@ -1,0 +1,16 @@
+{
+	"extends": "../../../tsconfig.json",
+	"compilerOptions": {
+		"lib": [
+			"dom",
+			"esnext"
+		],
+		"jsx": "react-jsx",
+		"jsxImportSource": "@synergy-js/altera",
+		"types": [
+			"node",
+			"bun",
+			"rstack/types"
+		]
+	},
+}
