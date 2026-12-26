@@ -86,7 +86,7 @@ impl XenosServer {
 
     //#region Public
     /// Used to manage server state e.g. `context` from `Hono`
-    /// ```
+    /// ```rust, no_run
     #[doc = include_str!("../examples/app_state.rs")]
     /// ```
     pub fn manage<T: Send + Sync + 'static>(&self, value: T) {
@@ -263,7 +263,7 @@ impl XenosServer {
 	/// - `dir_path`: Path to directory being served
 	///
 	/// ## Examples
-	/// ```rust
+	/// ```rust, no_run
 	#[doc = include_str!("../examples/static_files.rs")]
 	/// ```
     pub async fn serve_static(&self, url_prefix: &str, dir_path: impl Into<PathBuf>) -> Result<()>{

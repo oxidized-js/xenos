@@ -1,4 +1,10 @@
-# @oxidized-js/xenos
+<div align="center">
+<h1>Xenos</h1>
+  <img src="assets/xenos.svg" alt="altera logo" />
+  <h3>
+High performance ergonomic HTTP framework
+  </h3>
+</div>
 
 A high-performance HTTP server framework for Node.js and Bun powered by Rust (`hyper`, `tokio`, and `matchit`) over `napi-rs`, paired with a lightweight, zero-dependency TypeScript API.
 

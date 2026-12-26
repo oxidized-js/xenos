@@ -1,6 +1,10 @@
-# xenos
-
-High-performance ergonomic framework built on [`allspark`](https://crates.io/crates/allspark) and [`httparse`](https://crates.io/crates/httparse)
+<div align="center">
+<h1>Xenos</h1>
+  <img src="xenos.svg" alt="altera logo" />
+  <h3>
+High performance ergonomic HTTP framework
+  </h3>
+</div>
 
 ## Features
 - **Thread-per-core architecture:** `allspark` based event loops per worker thread with pipelined HTTP/1.1 response batching.

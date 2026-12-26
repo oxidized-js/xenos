@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+    <defs>
+        <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#191113"/>
+            <stop offset="100%" stop-color="#080608"/>
+        </linearGradient>
+
+        <linearGradient id="border-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.75"/>
+            <stop offset="50%" stop-color="#291D20"/>
+            <stop offset="100%" stop-color="#DC2626" stop-opacity="0.85"/>
+        </linearGradient>
+
+        <radialGradient id="spark-glow" cx="50%" cy="52%" r="50%">
+            <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.35"/>
+            <stop offset="45%" stop-color="#EF4444" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#080608" stop-opacity="0"/>
+        </radialGradient>
+
+        <linearGradient id="a-left" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FBBF24"/>
+            <stop offset="100%" stop-color="#F97316"/>
+        </linearGradient>
+
+        <linearGradient id="a-right" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F97316"/>
+            <stop offset="100%" stop-color="#B91C1C"/>
+        </linearGradient>
+
+        <filter id="hellfire-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5" result="blur1"/>
+            <feGaussianBlur stdDeviation="12" result="blur2"/>
+            <feMerge>
+                <feMergeNode in="blur2"/>
+                <feMergeNode in="blur1"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+
+        <filter id="anvil-shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#040203" flood-opacity="0.85"/>
+        </filter>
+
+        <style>
+            @keyframes sparkPulse {
+            0%, 100% { transform: scale(1); opacity: 0.94; }
+            50% { transform: scale(1.18); opacity: 1; }
+            }
+            @keyframes orbitSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(-360deg); }
+            }
+            .allspark-core {
+            transform-origin: 128px 144px;
+            animation: sparkPulse 2s ease-in-out infinite;
+            }
+            .containment-ring {
+            transform-origin: 128px 134px;
+            animation: orbitSpin 18s linear infinite;
+            }
+        </style>
+    </defs>
+
+    <!-- Obsidian Squircle Base -->
+    <rect x="6" y="6" width="244" height="244" rx="56" fill="url(#bg-grad)" stroke="url(#border-grad)"
+          stroke-width="8"/>
+    <circle cx="128" cy="134" r="98" fill="url(#spark-glow)" filter="url(#hellfire-glow)"/>
+
+    <!-- Subtle Technical Crosshair & Rotating Runtime Containment Ring -->
+    <g stroke="#291B1E" stroke-width="4" stroke-linecap="round">
+        <line x1="128" y1="28" x2="128" y2="228"/>
+        <line x1="28" y1="144" x2="228" y2="144"/>
+    </g>
+    <circle
+            class="containment-ring"
+            cx="128"
+            cy="134"
+            r="82"
+            stroke="#3B2326"
+            stroke-width="4"
+            stroke-dasharray="28 18"
+            stroke-linecap="round"
+    />
+
+    <!-- Crossbar Conduit -->
+    <line x1="82" y1="144" x2="174" y2="144" stroke="url(#a-right)" stroke-width="18" stroke-linecap="round"
+          filter="url(#anvil-shadow)"/>
+
+    <!-- Right Leg of 'A' (Recessed layer) -->
+    <line x1="128" y1="66" x2="180" y2="192" stroke="url(#a-right)" stroke-width="24" stroke-linecap="round"
+          filter="url(#anvil-shadow)"/>
+
+    <!-- Left Leg of 'A' (Foreground with dark cutout halo) -->
+    <line x1="128" y1="66" x2="76" y2="192" stroke="#090709" stroke-width="34" stroke-linecap="round"/>
+    <line x1="128" y1="66" x2="76" y2="192" stroke="url(#a-left)" stroke-width="24" stroke-linecap="round"
+          filter="url(#anvil-shadow)"/>
+
+    <!-- Apex & Base Terminal Nodes -->
+    <circle cx="128" cy="66" r="14" fill="#FBBF24" filter="url(#hellfire-glow)"/>
+    <circle cx="76" cy="192" r="14" fill="#F97316" filter="url(#hellfire-glow)"/>
+    <circle cx="180" cy="192" r="14" fill="#B91C1C" filter="url(#hellfire-glow)"/>
+
+    <!-- Central "Allspark" Ignition Core -->
+    <g class="allspark-core" filter="url(#hellfire-glow)">
+        <circle cx="128" cy="144" r="24" fill="#090709" stroke="#F97316" stroke-width="6"/>
+        <g transform="translate(128, 144) rotate(45)">
+            <rect x="-11" y="-11" width="22" height="22" rx="5" fill="#FBBF24"/>
+            <rect x="-4" y="-4" width="8" height="8" rx="1.5" fill="#FFFFFF"/>
+        </g>
+    </g>
+</svg>

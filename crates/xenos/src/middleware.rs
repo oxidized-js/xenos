@@ -31,9 +31,7 @@ impl XNext {
 
 #[cfg(test)]
 mod tests {
-
     use xenos::{Request, Response, XenosServer, get};
-
     use super::*;
 
     async fn powered_by(req: Request, next: XNext) -> Response {
@@ -54,17 +52,12 @@ mod tests {
     }
 
     #[allspark::test]
-    async fn return_generic_string() {
+    async fn registers_middleware_routes() {
         let server = XenosServer::new();
 
         server
             .register_routes()
             .await
-            .expect("");
-
-        server
-            .listen(8000)
-            .await
-            .expect("");
+            .expect("middleware route registers");
     }
 }

@@ -11,33 +11,27 @@ struct RouteArgs {
 
 impl Parse for RouteArgs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let pattern: LitStr = input.parse()?;
-
+        let pattern = input.parse()?;
         let mut middlewares = Vec::new();
 
         while !input.is_empty() {
             input.parse::<Token![,]>()?;
-
             if input.is_empty() {
                 break;
             }
 
-            let ident: Ident = input.parse()?;
-
-            if ident != "middleware" {
-                return Err(syn::Error::new_spanned(ident, "expected `middleware`"));
+            let key: Ident = input.parse()?;
+            if key != "middleware" {
+                return Err(syn::Error::new_spanned(key, "expected `middleware = [fn1, fn2]`"));
             }
-
             input.parse::<Token![=]>()?;
 
             let content;
-
             syn::bracketed!(content in input);
-
             middlewares.extend(Punctuated::<Path, Token![,]>::parse_terminated(&content)?);
         }
 
-        Ok(RouteArgs {
+        Ok(Self {
             pattern,
             middlewares,
         })
@@ -46,67 +40,47 @@ impl Parse for RouteArgs {
 
 pub fn expand(method: &str, attr: TokenStream, item: TokenStream) -> TokenStream {
     let args = parse_macro_input!(attr as RouteArgs);
-
     let func = parse_macro_input!(item as ItemFn);
-
     let path = &args.pattern;
-
-    let fn_name = &func
-        .sig
-        .ident;
-
+    let fn_name = &func.sig.ident;
     let vis = &func.vis;
-
     let wrapper_name = format_ident!("_xenos_route_{}", fn_name);
 
     let mut extractions = Vec::new();
-
     let mut call_args = Vec::new();
+    let mut param_idx = 0;
 
-    let mut param_idx: usize = 0;
-
-    for (i, arg) in func
-        .sig
-        .inputs
-        .iter()
-        .enumerate()
-    {
-        let FnArg::Typed(pat_type) = arg
-        else {
+    for (index, arg) in func.sig.inputs.iter().enumerate() {
+        let FnArg::Typed(pat_type) = arg else {
             return syn::Error::new_spanned(arg, "`self` is not supported")
                 .into_compile_error()
                 .into();
         };
-
         let ty = &pat_type.ty;
-
-        let arg_ident = format_ident!("__arg_{}", i);
-
+        let arg_ident = format_ident!("__arg_{index}");
         let type_name = last_segment_ident(ty).unwrap_or_default();
 
-        let extract_stmt = match type_name.as_str() {
+        let extraction = match type_name.as_str() {
             "PathParam" => {
-                let idx = param_idx;
-
+                let index = param_idx;
                 param_idx += 1;
-
                 quote! {
-                    let #arg_ident = match <#ty>::extract(&__req, #idx) {
-                        Ok(v) => v,
-                        Err(e) => return e.into(),
+                    let #arg_ident = match <#ty>::extract(&__req, #index) {
+                        Ok(value) => value,
+                        Err(error) => return ::xenos::Response::from(error),
                     };
                 }
             }
             "QueryParams" | "State" => quote! {
                 let #arg_ident = match <#ty>::extract(&__req) {
-                    Ok(v) => v,
-                    Err(e) => return e.into(),
+                    Ok(value) => value,
+                    Err(error) => return ::xenos::Response::from(error),
                 };
             },
             "JsonBody" => quote! {
-                let #arg_ident = match <#ty>::extract(&mut __req).await {
-                    Ok(v) => v,
-                    Err(e) => return e.into(),
+                let #arg_ident = match <#ty>::extract(&__req).await {
+                    Ok(value) => value,
+                    Err(error) => return ::xenos::Response::from(error),
                 };
             },
             "Request" => quote! {
@@ -114,40 +88,39 @@ pub fn expand(method: &str, attr: TokenStream, item: TokenStream) -> TokenStream
             },
             _ => {
                 return syn::Error::new_spanned(
-					ty,
-					"unsupported parameter type (expected PathParam, QueryParams, JsonBody, State, or XRequest)",
-				).into_compile_error().into();
+                    ty,
+                    "unsupported parameter type (expected PathParam, QueryParams, JsonBody, State, or Request)",
+                )
+                .into_compile_error()
+                .into();
             }
         };
 
-        extractions.push(extract_stmt);
-
+        extractions.push(extraction);
         call_args.push(arg_ident);
     }
 
     let expected_params = count_route_params(&path.value());
-
     if expected_params != param_idx {
-        let msg = format!(
+        let message = format!(
             "Route `{}` defines {} path parameter(s), but handler `{}` takes {} `PathParam<T>` argument(s)",
             path.value(),
             expected_params,
             fn_name,
             param_idx
         );
-
-        return syn::Error::new_spanned(path, msg).into_compile_error().into();
+        return syn::Error::new_spanned(path, message)
+            .into_compile_error()
+            .into();
     }
 
-    let mw_tokens = if args.middlewares.is_empty() {
+    let middleware_list = if args.middlewares.is_empty() {
         quote! { None }
-    }
-    else {
-        let mws = &args.middlewares;
-
+    } else {
+        let middlewares = &args.middlewares;
         quote! {
             Some(&[
-                #((|__req, __next| ::std::boxed::Box::pin(#mws(__req, __next))) as ::xenos::MiddlewareFn),*
+                #((|req, next| ::std::boxed::Box::pin(#middlewares(req, next))) as ::xenos::MiddlewareFn),*
             ])
         }
     };
@@ -160,8 +133,8 @@ pub fn expand(method: &str, attr: TokenStream, item: TokenStream) -> TokenStream
         fn #wrapper_name(mut __req: ::xenos::Request) -> ::xenos::BoxFuture {
             ::std::boxed::Box::pin(async move {
                 #(#extractions)*
-                let __res = #fn_name(#(#call_args),*).await;
-                ::xenos::Response::from(__res)
+                let response = #fn_name(#(#call_args),*).await;
+                ::xenos::Response::from(response)
             })
         }
 
@@ -170,7 +143,7 @@ pub fn expand(method: &str, attr: TokenStream, item: TokenStream) -> TokenStream
                 method: #method,
                 pattern: #path,
                 handler: #wrapper_name,
-                middlewares: #mw_tokens,
+                middlewares: #middleware_list,
             }
         }
     }
@@ -178,24 +151,53 @@ pub fn expand(method: &str, attr: TokenStream, item: TokenStream) -> TokenStream
 }
 
 fn last_segment_ident(ty: &Type) -> Option<String> {
-    if let Type::Path(tp) = ty {
-        tp.path
-            .segments
-            .last()
-            .map(|s| {
-                s.ident
-                    .to_string()
-            })
-    }
-    else {
+    if let Type::Path(type_path) = ty {
+        type_path.path.segments.last().map(|segment| segment.ident.to_string())
+    } else {
         None
     }
 }
 
 fn count_route_params(pattern: &str) -> usize {
-    pattern
-        .split('{')
-        .skip(1)
-        .filter(|s| !s.starts_with('{') && s.contains('}'))
-        .count()
+    let bytes = pattern.as_bytes();
+    let mut count = 0;
+    let mut index = 0;
+
+    while index < bytes.len() {
+        if bytes[index] != b'{' {
+            index += 1;
+        } else if bytes.get(index + 1) == Some(&b'{') {
+            index += 2;
+        } else if let Some(relative_end) = bytes[index + 1..].iter().position(|byte| *byte == b'}') {
+            count += 1;
+            index += relative_end + 2;
+        } else {
+            break;
+        }
+    }
+
+    count
+}
+
+#[cfg(test)]
+mod tests {
+    use super::count_route_params;
+
+    #[test]
+    fn counts_path_parameters_and_catch_alls() {
+        assert_eq!(count_route_params("/"), 0);
+        assert_eq!(count_route_params("/users/{id}/posts/{post}"), 2);
+        assert_eq!(count_route_params("/files/{*path}"), 1);
+    }
+
+    #[test]
+    fn ignores_escaped_braces() {
+        assert_eq!(count_route_params("/literal/{{id}}"), 0);
+        assert_eq!(count_route_params("/literal/{{id}}/{real}"), 1);
+    }
+
+    #[test]
+    fn ignores_unclosed_parameters() {
+        assert_eq!(count_route_params("/users/{id"), 0);
+    }
 }

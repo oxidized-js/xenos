@@ -1,6 +1,13 @@
-# @oxidized-js/xenos
+<div align="center">
+<h1>Xenos</h1>
+  <img src="logo.svg" alt="altera logo" />
+  <h3>
+A high-performance HTTP server framework for Node.js and Bun
+  </h3>
+</div>
 
-A high-performance HTTP server framework for Node.js and Bun powered by the Rust `xenos` framework and its `allspark` runtime over `napi-rs`, paired with a lightweight, zero-dependency TypeScript API.
+Powered by the Rust `xenos` framework and
+its `allspark` runtime over `napi-rs`, paired with a lightweight, zero-dependency TypeScript API.
 
 ---
 
@@ -19,7 +26,7 @@ A high-performance HTTP server framework for Node.js and Bun powered by the Rust
 
 ## Benchmarks
 
-Tested locally on Apple Silicon (macOS `arm64`) using [`oha`](https://github.com) over a 10-second run (`100%` success rate, zero dropped connections):
+Tested locally on Apple Silicon (macOS `arm64`) using [`wrk`](https://github.com) over a 10-second run (`100%` success rate, zero dropped connections):
 
 | Build Profile | Requests / sec | Avg Latency | p50 | p95 | p99 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -30,7 +37,7 @@ Reproduce locally:
 ```bash
 pnpm build
 pnpm bench
-oha -z 10s http://localhost:3000/
+wrk -z 10s http://localhost:3000/
 ```
 
 
@@ -58,18 +65,18 @@ Prebuilt native binaries are automatically installed for:
 ```ts
 import { XenosServer } from "@oxidized-js/xenos"
 
-const ox = new XenosServer()
+const xenos = new XenosServer()
 
-await ox.get("/", () => "Hello from xenos!")
+await xenos.get("/", () => "Hello from xenos!")
 
-await ox.get("/users/{id}", (ctx) => {
+await xenos.get("/users/{id}", (ctx) => {
   const id = ctx.param("id")
   const role = ctx.query("role") ?? "member"
 
   return { id, role }
 })
 
-await ox.post("/echo", (ctx) => {
+await xenos.post("/echo", (ctx) => {
   const payload = ctx.json()
   return {
     status: 201,
@@ -77,7 +84,7 @@ await ox.post("/echo", (ctx) => {
   }
 })
 
-await ox.listen(3000)
+await xenos.listen(3000)
 ```
 
 ---
@@ -90,7 +97,7 @@ Route handlers and middleware can return:
 - **JSON:** `{ ok: true }` or `[1, 2, 3]` -> `200 application/json`
 - **Full response object:**
   ```ts
-  await ox.get("/custom", () => ({
+  await xenos.get("/custom", () => ({
     status: 202,
     contentType: "application/json",
     headers: { "x-powered-by": "xenos" },
@@ -103,7 +110,7 @@ Middleware follows the async onion model (`await next()`), letting you run logic
 
 ```ts
 // Global timing middleware
-ox.use(async (ctx, next) => {
+xenos.use(async (ctx, next) => {
   const start = performance.now()
   const res = await next()
   const ms = (performance.now() - start).toFixed(2)
@@ -112,7 +119,7 @@ ox.use(async (ctx, next) => {
 })
 
 // Path-scoped auth middleware
-ox.use("/admin", async (ctx, next) => {
+xenos.use("/admin", async (ctx, next) => {
   if (ctx.header("authorization") !== "Bearer secret") {
     return { status: 401, body: { error: "Unauthorized" } }
   }
@@ -128,9 +135,9 @@ type AppState = {
   userId: string
 }
 
-const ox = new XenosServer<AppState>()
+const xenos = new XenosServer<AppState>()
 
-await ox.group("/api/v1", async (v1) => {
+await xenos.group("/api/v1", async (v1) => {
   v1.use(async (ctx, next) => {
     ctx.set("userId", "user_123")
     return next()
@@ -146,7 +153,7 @@ await ox.group("/api/v1", async (v1) => {
 Read incoming cookies and attach multiple `Set-Cookie` headers cleanly:
 
 ```ts
-await ox.post("/login", (ctx) => {
+await xenos.post("/login", (ctx) => {
   ctx.setCookie("session", "tok_xyz", {
     httpOnly: true,
     secure: true,
@@ -158,11 +165,11 @@ await ox.post("/login", (ctx) => {
   return { loggedIn: true }
 })
 
-await ox.get("/session", (ctx) => ({
+await xenos.get("/session", (ctx) => ({
   session: ctx.cookie("session") ?? null,
 }))
 
-await ox.post("/logout", (ctx) => {
+await xenos.post("/logout", (ctx) => {
   ctx.deleteCookie("session", { path: "/" })
   return { loggedOut: true }
 })
@@ -172,23 +179,23 @@ await ox.post("/logout", (ctx) => {
 Serve static directories directly from Rust without crossing into JavaScript:
 
 ```ts
-await ox.static("/assets", "./public")
+await xenos.static("/assets", "./public")
 ```
 
 ### Error Handling, Custom 404 & Body Limits
 
 ```ts
 // Set max incoming request body size (default: 10 MB)
-ox.maxBodySize(5 * 1024 * 1024)
+xenos.maxBodySize(5 * 1024 * 1024)
 
 // Custom 404 handler (runs global middleware too)
-ox.notFound((ctx) => ({
+xenos.notFound((ctx) => ({
   error: "Not Found",
   path: ctx.path,
 }))
 
 // Global error handler
-ox.onError((err, ctx) => ({
+xenos.onError((err, ctx) => ({
   status: 500,
   body: {
     error: err instanceof Error ? err.message : "Internal Server Error",

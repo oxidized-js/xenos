@@ -2,3 +2,4 @@ node_modules
 target
 openapi.json
 qodana.yaml
+.DS_Store

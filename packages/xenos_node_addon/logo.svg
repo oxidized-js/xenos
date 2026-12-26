@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+    <defs>
+        <!-- Rust / Oxidized core gradient -->
+        <linearGradient id="xenos-rust" x1="36" y1="36" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FF5A1F" />
+            <stop offset="55%" stop-color="#E03E1A" />
+            <stop offset="100%" stop-color="#B91C1C" />
+        </linearGradient>
+
+        <!-- Steel / Node metallic accent gradient -->
+        <linearGradient id="xenos-steel" x1="220" y1="36" x2="36" y2="220" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#F8FAFC" />
+            <stop offset="100%" stop-color="#94A3B8" />
+        </linearGradient>
+
+        <!-- Subtle inner glow for dark container -->
+        <linearGradient id="xenos-bg" x1="128" y1="12" x2="128" y2="244" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#18181B" />
+            <stop offset="100%" stop-color="#09090B" />
+        </linearGradient>
+    </defs>
+
+    <!-- Hexagonal Badge Base (nod to Node.js + systems engineering) -->
+    <polygon
+            points="128,14 228,71 228,185 128,242 28,185 28,71"
+            fill="url(#xenos-bg)"
+            stroke="url(#xenos-rust)"
+            stroke-width="6"
+            stroke-linejoin="round"
+    />
+
+    <!-- Inner Chamfered Ring -->
+    <polygon
+            points="128,28 216,78 216,178 128,228 40,178 40,78"
+            stroke="#27272A"
+            stroke-width="2"
+            stroke-linejoin="round"
+    />
+
+    <!-- Secondary Slash (JS / TypeScript Bridge) -->
+    <path
+            d="M178 72 L152 72 L78 184 L104 184 Z"
+            fill="url(#xenos-steel)"
+    />
+
+    <!-- Primary Forward Slash (Rust Native Core) -->
+    <path
+            d="M78 72 L106 72 L180 184 L152 184 Z"
+            fill="url(#xenos-rust)"
+    />
+
+    <!-- Core Spark Diamond (Allspark Engine) -->
+    <polygon
+            points="128,114 140,128 128,142 116,128"
+            fill="#09090B"
+            stroke="#FDBA74"
+            stroke-width="2.5"
+    />
+</svg>

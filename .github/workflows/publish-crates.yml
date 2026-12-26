@@ -46,8 +46,11 @@ jobs:
             echo "dir=crates/xenos" >> "$GITHUB_OUTPUT"
           elif [[ "${{ github.ref }}" == refs/tags/allspark_macros-v* ]]; then
             echo "dir=crates/allspark_macros" >> "$GITHUB_OUTPUT"
-          elif [[ "${{ github.ref }}" == refs/tags/allsparkv* ]]; then
+          elif [[ "${{ github.ref }}" == refs/tags/allspark-v* ]]; then
             echo "dir=crates/allspark" >> "$GITHUB_OUTPUT"
+          else
+            echo "Unrecognized tag ref: ${{ github.ref }}" >&2
+            exit 1
           fi
 
       - name: Authenticate with crates.io

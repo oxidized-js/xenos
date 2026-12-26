@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+    <defs>
+        <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#191113"/>
+            <stop offset="100%" stop-color="#080608"/>
+        </linearGradient>
+
+        <linearGradient id="border-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F97316" stop-opacity="0.75"/>
+            <stop offset="50%" stop-color="#291D20"/>
+            <stop offset="100%" stop-color="#DC2626" stop-opacity="0.8"/>
+        </linearGradient>
+
+        <radialGradient id="evil-glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#EF4444" stop-opacity="0.3"/>
+            <stop offset="55%" stop-color="#EA580C" stop-opacity="0.1"/>
+            <stop offset="100%" stop-color="#080608" stop-opacity="0"/>
+        </radialGradient>
+
+        <linearGradient id="slash-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FBBF24"/>
+            <stop offset="50%" stop-color="#F97316"/>
+            <stop offset="100%" stop-color="#EA580C"/>
+        </linearGradient>
+
+        <linearGradient id="slash-crimson" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FB923C"/>
+            <stop offset="100%" stop-color="#B91C1C"/>
+        </linearGradient>
+
+        <filter id="hellfire-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5" result="blur1"/>
+            <feGaussianBlur stdDeviation="11" result="blur2"/>
+            <feMerge>
+                <feMergeNode in="blur2"/>
+                <feMergeNode in="blur1"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+
+        <filter id="anvil-shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#040203" flood-opacity="0.85"/>
+        </filter>
+
+        <style>
+            @keyframes coreThrob {
+            0%, 100% { transform: scale(1); opacity: 0.92; }
+            50% { transform: scale(1.15); opacity: 1; }
+            }
+            @keyframes packetShoot {
+            0% { stroke-dashoffset: 56; }
+            100% { stroke-dashoffset: 0; }
+            }
+            .xenos-core {
+            transform-origin: 128px 128px;
+            animation: coreThrob 2.4s ease-in-out infinite;
+            }
+            .http-stream {
+            stroke-dasharray: 14 14;
+            animation: packetShoot 1.2s linear infinite;
+            }
+        </style>
+    </defs>
+
+    <!-- Obsidian Squircle Base -->
+    <rect x="6" y="6" width="244" height="244" rx="56" fill="url(#bg-grad)" stroke="url(#border-grad)"
+          stroke-width="8"/>
+    <circle cx="128" cy="128" r="98" fill="url(#evil-glow)" filter="url(#hellfire-glow)"/>
+
+    <!-- Aggressive Technical Crosshair & Hazard Marks -->
+    <g stroke="#291B1E" stroke-width="4" stroke-linecap="round">
+        <line x1="128" y1="28" x2="128" y2="228"/>
+        <line x1="28" y1="128" x2="228" y2="128"/>
+        <line x1="48" y1="48" x2="66" y2="66"/>
+        <line x1="208" y1="48" x2="190" y2="66"/>
+        <line x1="48" y1="208" x2="66" y2="190"/>
+        <line x1="208" y1="208" x2="190" y2="190"/>
+    </g>
+
+    <!-- Response Slash (Top-Right to Bottom-Left, recessed layer) -->
+    <line x1="182" y1="74" x2="74" y2="182" stroke="url(#slash-crimson)" stroke-width="24" stroke-linecap="round"
+          filter="url(#anvil-shadow)"/>
+
+    <!-- Request Slash (Top-Left to Bottom-Right, foreground with obsidian cutout halo) -->
+    <line x1="74" y1="74" x2="182" y2="182" stroke="#090709" stroke-width="34" stroke-linecap="round"/>
+    <line x1="74" y1="74" x2="182" y2="182" stroke="url(#slash-amber)" stroke-width="24" stroke-linecap="round"
+          filter="url(#anvil-shadow)"/>
+
+    <!-- Animated High-Speed Packet Pulse -->
+    <line class="http-stream" x1="82" y1="82" x2="174" y2="174" stroke="#FEF2F2" stroke-width="4" stroke-linecap="round"
+          stroke-opacity="0.85"/>
+
+    <!-- Four Corner Terminal Nodes -->
+    <circle cx="74" cy="74" r="14" fill="#FBBF24" filter="url(#hellfire-glow)"/>
+    <circle cx="182" cy="74" r="14" fill="#FB923C" filter="url(#hellfire-glow)"/>
+    <circle cx="74" cy="182" r="14" fill="#B91C1C" filter="url(#hellfire-glow)"/>
+    <circle cx="182" cy="182" r="14" fill="#EF4444" filter="url(#hellfire-glow)"/>
+
+    <!-- Central Xenos Engine Core -->
+    <g class="xenos-core" filter="url(#hellfire-glow)">
+        <circle cx="128" cy="128" r="24" fill="#090709" stroke="#DC2626" stroke-width="6"/>
+        <g transform="translate(128, 128) rotate(45)">
+            <rect x="-11" y="-11" width="22" height="22" rx="5" fill="#F97316"/>
+            <rect x="-4" y="-4" width="8" height="8" rx="1.5" fill="#FEF2F2"/>
+        </g>
+    </g>
+</svg>

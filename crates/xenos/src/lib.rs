@@ -21,8 +21,6 @@ pub use xenos_macros::{ApiError, Error, delete, generate_http_methods, get, patc
 #[cfg(feature = "open-api")]
 mod open_api;
 
-
-
 #[cfg(feature = "tls")]
 pub use allspark::tls;
 #[cfg(feature = "open-api")]

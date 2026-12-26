@@ -139,3 +139,9 @@ impl<T: Into<Response>, E: Into<Response>> From<Result<T, E>> for Response {
         }
     }
 }
+
+impl<T: Into<Response>> From<(u16, T)> for Response {
+    fn from((status, response): (u16, T)) -> Self {
+        response.into().status(status)
+    }
+}

@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 enum Slot<T> {
     /// Occupied indices
     Occupied(T),
@@ -20,13 +18,12 @@ impl<T> TaskSlab<T> {
             free_head: usize::MAX,
         }
     }
-
+	#[allow(dead_code)]
     /// Returns the next vacant slot index without allocating if capacity exists
     pub(crate) fn next_key(&self) -> usize {
         if self.free_head != usize::MAX {
             self.free_head
-        }
-        else {
+        } else {
             self.slots
                 .len()
         }
@@ -35,14 +32,12 @@ impl<T> TaskSlab<T> {
     pub(crate) fn insert(&mut self, value: T) -> usize {
         if self.free_head != usize::MAX {
             let idx = self.free_head;
-
             match std::mem::replace(&mut self.slots[idx], Slot::Occupied(value)) {
                 Slot::Vacant { next_free } => self.free_head = next_free,
                 Slot::Occupied(_) => unreachable!(),
             }
             idx
-        }
-        else {
+        } else {
             let idx = self
                 .slots
                 .len();
