@@ -1,10 +1,12 @@
-use crate::io::MioIo;
-use crate::reactor::with_core;
-use mio::net::{TcpListener as MioTcpListener, UdpSocket as MioUdpSocket};
-use mio::{Interest, Token};
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::task::Poll;
+
+use mio::net::{TcpListener as MioTcpListener, UdpSocket as MioUdpSocket};
+use mio::{Interest, Token};
+
+use crate::io::MioIo;
+use crate::reactor::with_core;
 
 pub struct TcpListener {
     inner: MioTcpListener,
@@ -16,14 +18,19 @@ impl TcpListener {
         let addr = addr
             .to_socket_addrs()?
             .next()
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "could not resolve address"))?;
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "could not resolve address")
+            })?;
 
         let mut inner = MioTcpListener::bind(addr)?;
+
         let token = with_core(|c| c.alloc_io_token());
+
         with_core(|c| {
             c.registry
                 .register(&mut inner, token, Interest::READABLE)
         })?;
+
         Ok(Self { inner, token })
     }
 
@@ -40,10 +47,12 @@ impl TcpListener {
             {
                 Ok((stream, addr)) => {
                     let _ = stream.set_nodelay(true);
+
                     Poll::Ready(MioIo::from_mio(stream).map(|io| (io, addr)))
                 }
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                     with_core(|c| c.register_io_waker(self.token, cx.waker()));
+
                     Poll::Pending
                 }
                 Err(e) => Poll::Ready(Err(e)),
@@ -59,6 +68,7 @@ impl Drop for TcpListener {
             let _ = c
                 .registry
                 .deregister(&mut self.inner);
+
             c.free_io_token(self.token);
         });
     }
@@ -72,11 +82,14 @@ pub struct UdpSocket {
 impl UdpSocket {
     pub fn bind(addr: SocketAddr) -> io::Result<Self> {
         let mut inner = MioUdpSocket::bind(addr)?;
+
         let token = with_core(|c| c.alloc_io_token());
+
         with_core(|c| {
             c.registry
                 .register(&mut inner, token, Interest::READABLE | Interest::WRITABLE)
         })?;
+
         Ok(Self { inner, token })
     }
 
@@ -89,6 +102,7 @@ impl UdpSocket {
                 Ok(res) => Poll::Ready(Ok(res)),
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                     with_core(|c| c.register_io_waker(self.token, cx.waker()));
+
                     Poll::Pending
                 }
                 Err(e) => Poll::Ready(Err(e)),
@@ -106,6 +120,7 @@ impl UdpSocket {
                 Ok(n) => Poll::Ready(Ok(n)),
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                     with_core(|c| c.register_io_waker(self.token, cx.waker()));
+
                     Poll::Pending
                 }
                 Err(e) => Poll::Ready(Err(e)),
@@ -121,6 +136,7 @@ impl Drop for UdpSocket {
             let _ = c
                 .registry
                 .deregister(&mut self.inner);
+
             c.free_io_token(self.token);
         });
     }

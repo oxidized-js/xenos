@@ -13,10 +13,19 @@
       <sourceFolder url="file://$MODULE_DIR$/packages/xenos_node_addon/tests" isTestSource="true" />
       <sourceFolder url="file://$MODULE_DIR$/crates/allspark/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/crates/allspark_macros/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/allspark/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/altera/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/xenos-tsx/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/xenos-tsx/tests" isTestSource="true" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
       <excludeFolder url="file://$MODULE_DIR$/Cargo.lock" />
       <excludeFolder url="file://$MODULE_DIR$/pnpm-lock.yaml" />
       <excludeFolder url="file://$MODULE_DIR$/packages/xenos_node_addon/dist" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/altera/altera/dist" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/altera/dist" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/rsbuild-plugin-altera/dist" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/rsbuild-plugin-xenos/dist" />
+      <excludeFolder url="file://$MODULE_DIR$/playgrounds/rsbuild/dist" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

@@ -12,13 +12,14 @@ categories = ["web-programming", "web-programming::http-server"]
 description = "A lightweight, thread-per-core async runtime built on mio with cross-thread task wakers, timers, TCP/UDP networking, and TLS"
 
 [features]
-default = ["macros"]
-macros = ["dep:allspark_macros"]
 tls = ["dep:rustls", "dep:webpki-roots"]
 
 [dependencies]
 mio = { workspace = true, features = ["net", "os-poll", "os-ext"] }
-hyper = {workspace = true, features = ["http1", "server"]}
-allspark_macros = { path = "../allspark_macros", optional = true, version = "0.1.0" }
-rustls = { workspace = true, default-features = false, optional = true }
+allspark_macros = { path = "../allspark_macros", version = "0.1.0" }
+rustls = { workspace = true, optional = true }
 webpki-roots = { version = "1.0", optional = true }
+
+[[example]]
+name = "timeout"
+path = "examples/timeout.rs"

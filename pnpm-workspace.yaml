@@ -4,11 +4,55 @@ supportedArchitectures:
   libc: [current, glibc, musl]
 
 packages:
-  - packages/*
+  - packages/**
+  - playgrounds/*
+
+concurrencyGroups:
+  libraries: 5
+  playgrounds: 2
+  xenos: 2
+
+tasks:
+  altera-build:
+    cache: true
+    concurrencyGroup: libraries
+    dependsOn: [ ]
+    inputs:
+      - "src/**"
+    outputs:
+      - "dist/**"
+
+  altera-test:
+    dependsOn: []
+
+  altera-plugin-build:
+    concurrencyGroup: libraries
+    cache: true
+    dependsOn:
+      - ^altera-build
+
+  xenos-plugin-build:
+    concurrencyGroup: xenos
+    cache: true
+
+  xenos-build-prod:
+    concurrencyGroup: xenos
+    cache: true
+
+  xenos-build-all:
+    cache: true
+
+  rsbuild-pg-dev:
+      dependsOn:
+        - ^xenos-plugin-build
+  rsbuild-sandbox-build:
+      dependsOn:
+        - ^altera-build
+  rsbuild-sandbox-preview:
+      dependsOn:
+        - rsbuild-sandbox-build
 
 catalog:
-  "@types/bun": "^1.4.4"
-  "@types/node": "^26.6.6"
   "@emnapi/core": "^2.0.0-alpha.4"
   "@emnapi/runtime": "^2.0.0-alpha.4"
   "@napi-rs/cli": "^3.8.6"
@@ -19,6 +63,19 @@ catalog:
   "@rslib/core": "^1.0.7"
   "@rstest/core": "^0.12.6"
   "@arethetypeswrong/cli": "^0.18.5"
+  "typescript": "^7.1.2"
+  "@types/node": "^25.9.13"
+  "@types/bun": "^1.5.0"
+  "@rsdoctor/rspack-plugin": "^1.6.5"
+  "@rsbuild/core": "^2.3.10"
+  "magic-string": "^1.5.2"
+  "rstack": "0.10.2"
+  "taze": "^21.3.0"
+  "happy-dom": "^21.0.4"
+  "acorn": "^8.19.0"
+  "zimmerframe": "^1.1.5"
+  "@sveltejs/acorn-typescript": "^1.0.13"
+  "vite": "^8.4.6"
 versioning:
   changelog:
     storage: repository

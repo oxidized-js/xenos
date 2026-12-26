@@ -1,6 +1,7 @@
 use serde::Serialize;
-use xenos::{Json, PathParam, State, XenosServer, get};
+use xenos::{XenosServer, get, Json, PathParam, State};
 
+#[derive(Clone)]
 struct AppConfig {
     app_name: String,
 }
@@ -22,23 +23,15 @@ async fn user_info(State(cfg): State<AppConfig>, PathParam(id): PathParam<u64>) 
 }
 
 #[allspark::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let port = 8000;
+async fn main() -> xenos::Result<()> {
     let server = XenosServer::new();
-    server
-        .manage(AppConfig {
-            app_name: String::from("Oxide"),
-        })
-        .await;
-    server
-        .register_routes()
-        .await
-        .expect("");
-    server
-        .listen(8000)
-        .await?;
 
-    println!("Server listening on http://localhost:{}", port);
-    std::future::pending::<()>().await;
+    server.manage(AppConfig { app_name: String::from("Xenos"), });
+
+    server.register_routes().await.expect("");
+
+    server.listen(8000).await?;
+
+    //println!("Server listening on http://localhost:{}", port);
     Ok(())
 }

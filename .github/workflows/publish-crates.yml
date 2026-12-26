@@ -4,10 +4,9 @@ on:
   push:
     tags:
       - 'xenos-v*'
-      - 'xenos_client-v*'
       - 'xenos_macros-v*'
-      - 'allspark_macros-v*'
       - 'allspark-v*'
+      - 'allspark_macros-v*'
   workflow_dispatch:
     inputs:
       crate_dir:
@@ -16,10 +15,9 @@ on:
         type: choice
         options:
           - crates/xenos
-          - crates/xenos_client
           - crates/xenos_macros
-          - crates/allspark_macros
           - crates/allspark
+          - crates/allspark_macros
       dry_run:
         description: 'Run cargo publish --dry-run only'
         required: false
@@ -44,8 +42,6 @@ jobs:
             echo "dir=${{ inputs.crate_dir }}" >> "$GITHUB_OUTPUT"
           elif [[ "${{ github.ref }}" == refs/tags/xenos_macros-v* ]]; then
             echo "dir=crates/xenos_macros" >> "$GITHUB_OUTPUT"
-          elif [[ "${{ github.ref }}" == refs/tags/xenos_client-v* ]]; then
-            echo "dir=crates/xenos_client" >> "$GITHUB_OUTPUT"
           elif [[ "${{ github.ref }}" == refs/tags/xenos-v* ]]; then
             echo "dir=crates/xenos" >> "$GITHUB_OUTPUT"
           elif [[ "${{ github.ref }}" == refs/tags/allspark_macros-v* ]]; then

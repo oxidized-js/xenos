@@ -13,7 +13,6 @@ xenos = { path = "../../crates/xenos", default-features = false, version = "0.1.
 napi = { workspace = true, features = ["async"] }
 napi-derive.workspace = true
 form_urlencoded.workspace = true
-hyper.workspace = true
 
 [build-dependencies]
 napi-build.workspace = true

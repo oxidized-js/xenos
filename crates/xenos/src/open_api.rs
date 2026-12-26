@@ -2,7 +2,12 @@ use crate::Result;
 use crate::server::XenosServer;
 
 impl XenosServer {
-    pub async fn mount_docs(
+    /// ## Examples
+    /// ```
+    #[doc = include_str!("../examples/open_api.rs")]
+    /// ```
+
+    pub async fn mount_open_api(
         &self,
         doc: utoipa::openapi::OpenApi,
         docs_path: &str,
@@ -21,6 +26,7 @@ impl XenosServer {
 
         self.static_json(openapi_path, json)
             .await?;
+
         self.static_html(docs_path, html)
             .await
     }

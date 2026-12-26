@@ -1,6 +1,6 @@
 {
 	"name": "@oxidized-js/xenos",
-	"version": "0.0.1-beta",
+	"version": "0.1.0",
 	"type": "module",
 	"repository": {
 		"type": "git",
@@ -15,10 +15,10 @@
 	},
 	"scripts": {
 		"clean": "rm index.d.ts && rm index.js && rm *.darwin-arm64.node",
-		"playground": "bun ../playground/src/server.ts",
-		"build-rs-prod": "napi build --platform --release --esm",
-		"build-rs-debug": "napi build --platform --esm",
-		"build-ts": "rslib",
+		"xenos-build-prod": "napi build --platform --release --esm",
+		"xenos-build-dev": "napi build --platform --esm",
+		"node-addon-build": "rslib",
+		"xenos-build-all": "pnpm xenos-build-prod && pnpm node-addon-build",
 		"test-all": "attw --pack --profile esm-only . && bun test",
 		"version-oxide": "pnpm version -r",
 		"release-main": "pnpm version -r && git add . && git commit -m \"chore: release\" && git push origin main"
@@ -43,7 +43,6 @@
 		"packageName": "@oxidized-js/xenos",
 		"targets": [
 			"aarch64-apple-darwin",
-			"x86_64-apple-darwin",
 			"x86_64-pc-windows-msvc",
 			"x86_64-unknown-linux-gnu",
 			"aarch64-unknown-linux-gnu"

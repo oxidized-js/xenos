@@ -1,15 +1,14 @@
-//! Turns an enum with #[api(status = ..., code = "...")] into impl IntoXResponse
+//! Turns an enum with #[api(status = ..., code = "...")] into impl From<Enum> for XResponse
 
 use darling::{FromDeriveInput, FromVariant, ast::Data};
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{DeriveInput, Generics, Ident, Type, parse_macro_input};
+use syn::{DeriveInput, Ident, Type, parse_macro_input};
 
 #[derive(FromDeriveInput)]
 #[darling(attributes(api), supports(enum_any))]
 struct ApiErrorInput {
     ident: Ident,
-    generics: Generics,
     data: Data<ApiErrorVariant, ()>,
 }
 
@@ -26,6 +25,7 @@ struct ApiErrorVariant {
 
 pub fn expand(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
+
     let parsed = match ApiErrorInput::from_derive_input(&input) {
         Ok(v) => v,
         Err(e) => {
@@ -36,9 +36,7 @@ pub fn expand(input: TokenStream) -> TokenStream {
     };
 
     let enum_name = &parsed.ident;
-    let (impl_generics, ty_generics, where_clause) = parsed
-        .generics
-        .split_for_impl();
+
     let variants = parsed
         .data
         .take_enum()
@@ -48,21 +46,23 @@ pub fn expand(input: TokenStream) -> TokenStream {
         .into_iter()
         .map(|v| {
             let var_ident = &v.ident;
+
             let status = v.status;
+
             let code = &v.code;
 
             let pattern = match v
                 .fields
                 .style
             {
-                darling::ast::Style::Unit => quote! { Self::#var_ident },
-                darling::ast::Style::Tuple => quote! { Self::#var_ident(..) },
-                darling::ast::Style::Struct => quote! { Self::#var_ident { .. } },
+                darling::ast::Style::Unit => quote! { #enum_name::#var_ident },
+                darling::ast::Style::Tuple => quote! { #enum_name::#var_ident(..) },
+                darling::ast::Style::Struct => quote! { #enum_name::#var_ident { .. } },
             };
 
             let message_expr = match v.msg {
                 Some(static_msg) => quote! { #static_msg.to_string() },
-                None => quote! { self.to_string() },
+                None => quote! { err.to_string() },
             };
 
             quote! {
@@ -72,17 +72,19 @@ pub fn expand(input: TokenStream) -> TokenStream {
                         #code,
                         #message_expr
                     );
-                    ::xenos::XResponse::json(payload).status(#status)
+                    ::xenos::Response::text(payload)
+                        .header("Content-Type", "application/json")
+                        .status(#status)
                 }
             }
         });
 
     quote! {
         #[doc(hidden)]
-        impl #impl_generics ::xenos::IntoXResponse for #enum_name #ty_generics #where_clause {
-            fn into_x_response(self) -> ::xenos::XResponse {
-                match self {
-                    #(#arms),*
+        impl ::std::convert::From<#enum_name> for ::xenos::Response {
+            fn from(err: #enum_name) -> Self {
+                match err {
+                    #(#arms)*
                 }
             }
         }

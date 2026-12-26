@@ -10,17 +10,20 @@ struct Shared<T> {
 }
 
 pub struct Sender<T>(Arc<Mutex<Shared<T>>>);
+
 pub struct Receiver<T>(Arc<Mutex<Shared<T>>>);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RecvError;
 
+/// Provides a one-value channel between tasks or threads.
 pub fn oneshot<T>() -> (Sender<T>, Receiver<T>) {
     let shared = Arc::new(Mutex::new(Shared {
         value: None,
         closed: false,
         waker: None,
     }));
+
     (Sender(Arc::clone(&shared)), Receiver(shared))
 }
 
@@ -33,13 +36,16 @@ impl<T> Sender<T> {
         if guard.closed {
             return Err(val);
         }
+
         guard.value = Some(val);
+
         if let Some(handle) = guard
             .waker
             .take()
         {
             handle.wake();
         }
+
         Ok(())
     }
 }
@@ -50,7 +56,9 @@ impl<T> Drop for Sender<T> {
             .0
             .lock()
             .unwrap();
+
         guard.closed = true;
+
         if let Some(handle) = guard
             .waker
             .take()
@@ -68,17 +76,23 @@ impl<T> Future for Receiver<T> {
             .0
             .lock()
             .unwrap();
+
         if let Some(val) = guard
             .value
             .take()
         {
             return Poll::Ready(Ok(val));
         }
+
         if guard.closed {
             return Poll::Ready(Err(RecvError));
         }
 
-        guard.waker = Some(cx.waker().clone());
+        guard.waker = Some(
+            cx.waker()
+                .clone(),
+        );
+
         Poll::Pending
     }
 }

@@ -1,12 +1,12 @@
 # @oxidized-js/xenos
 
-A high-performance HTTP server framework for Node.js and Bun powered by Rust (`hyper`, `tokio`, and `matchit`) over `napi-rs`, paired with a lightweight, zero-dependency TypeScript API.
+A high-performance HTTP server framework for Node.js and Bun powered by the Rust `xenos` framework and its `allspark` runtime over `napi-rs`, paired with a lightweight, zero-dependency TypeScript API.
 
 ---
 
 ## Features
 
-- **Rust HTTP Engine:** Built on `hyper` HTTP/1.1, multi-threaded `tokio`, and radix-tree routing via `matchit`.
+- **Rust HTTP Engine:** Built on Xenos HTTP/1.1, the Allspark async runtime, and radix-tree routing via `matchit`.
 - **Ergonomic TypeScript API:** Return strings, JSON objects, or custom response descriptors directly from route handlers.
 - **Onion Middleware:** Supports global (`ox.use(fn)`), path-scoped (`ox.use("/api", fn)`), group-scoped, and per-route middleware.
 - **Route Groups:** Organize endpoints under shared prefixes and middleware with `ox.group()`.
@@ -277,7 +277,7 @@ interface FullResponse {
 
 ```text
 ├── crates/
-│   ├── xenos_core/             # Tokio/Hyper based HTTP server, radix router, and static file handler
+│   ├── xenos/                  # Xenos/Allspark HTTP server, radix router, and static file handler
 │   └── xenos_macros/           # Rocket style proc macros for route declarations
 └── packages/
     └── xenos_node_addon/       # napi-rs bindings for TypeScript framework, middleware pipeline, and cookie helpers

@@ -3,12 +3,14 @@ use utoipa::{OpenApi, ToSchema};
 use xenos::{Json, JsonBody, PathParam, XenosServer, get, post};
 
 #[derive(Serialize, Deserialize, ToSchema)]
+
 struct User {
     id: u64,
     name: String,
 }
 
 #[derive(Deserialize, ToSchema)]
+
 struct CreateUser {
     name: String,
 }
@@ -20,6 +22,7 @@ struct CreateUser {
 	responses((status = 200, description = "Found user", body = User))
 )]
 #[get("/users/{id}")]
+
 async fn get_user(PathParam(id): PathParam<u64>) -> Json<User> {
     Json(User {
         id,
@@ -34,6 +37,7 @@ async fn get_user(PathParam(id): PathParam<u64>) -> Json<User> {
     responses((status = 201, description = "Created user", body = User))
 )]
 #[post("/users")]
+
 async fn create_user(JsonBody(payload): JsonBody<CreateUser>) -> (u16, Json<User>) {
     (
         201,
@@ -46,23 +50,34 @@ async fn create_user(JsonBody(payload): JsonBody<CreateUser>) -> (u16, Json<User
 
 #[derive(OpenApi)]
 #[openapi(paths(get_user, create_user), components(schemas(User, CreateUser)))]
+
 struct ApiDoc;
 
-#[allspark::main]
+#[allspark::main(keep_alive)]
+
 async fn main() -> xenos::Result<()> {
     let port = 8000;
 
     let server = XenosServer::new();
+
     server
         .register_routes()
         .await?;
+
     server
-        .mount_docs(ApiDoc::openapi(), "/docs", "/openapi.json", Some("openapi.json"))
+        .mount_open_api(
+            ApiDoc::openapi(),
+            "/docs",
+            "/openapi.json",
+            Some("openapi.json"),
+        )
         .await?;
+
     server
         .listen(port)
         .await?;
+
     println!("Server listening on http://localhost:{}", port);
-    std::future::pending::<()>().await;
+
     Ok(())
 }

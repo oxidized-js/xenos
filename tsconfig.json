@@ -14,6 +14,7 @@
 		"exactOptionalPropertyTypes": false,
 		"allowImportingTsExtensions": true,
 		"allowArbitraryExtensions": true
+
 	},
 	"exclude": [
 		"node_modules"

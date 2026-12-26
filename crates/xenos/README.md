@@ -1,6 +1,14 @@
 # xenos
 
-`xenos` is a Rust HTTP server built on Hyper and Tokio. It provides method-based routing, request extractors, JSON helpers, managed application state, and optional attribute macros for route registration.
+High-performance ergonomic framework built on [`allspark`](https://crates.io/crates/allspark) and [`httparse`](https://crates.io/crates/httparse)
+
+## Features
+- **Thread-per-core architecture:** `allspark` based event loops per worker thread with pipelined HTTP/1.1 response batching.
+- **Attribute macros & method routing:** Define routes with `#[get]`, `#[post]`, `#[put]`, `#[patch]`, and `#[delete]` or register closures directly via `server.get(...)`.
+- **Zero-copy extractors & SIMD JSON:** Typed `PathParam<T>`, `QueryParams<T>`, `State<T>`, and `sonic-rs`-powered `Json<T>` / `JsonBody<T>`.
+- **Composable middleware & typed errors:** Attach per-route middleware (`middleware = [auth]`) and derive HTTP error responses with `#[derive(ApiError)]`.
+- **Optional TLS (`tls` feature)**: Built-in `rustls` support.
+- **Static file serving**
 
 ## Installation
 
@@ -39,6 +47,17 @@ async fn main() -> xenos::Result<()> {
 ```
 
 The route attributes are `get`, `post`, `put`, `patch`, and `delete`. Route patterns use `{name}` for path parameters. The number of `PathParam<T>` handler arguments must match the number of path parameters in the pattern.
+
+## TLS
+
+Enable the `tls` feature and pass a configured `rustls::ServerConfig` to `listen_tls`:
+
+```toml
+xenos = { version = "0.1", features = ["tls"] }
+rustls = "0.23"
+```
+
+`listen_tls(port, config)` serves HTTPS using the certificate and key in that config. Xenos currently serves HTTP/1.1 only and advertises only the `http/1.1` ALPN protocol.
 
 ## Request extractors and responses
 
@@ -83,7 +102,7 @@ For manual request handling, `XenosServer::on` accepts an async closure receivin
 | Feature | Description |
 | --- | --- |
 | `open-api` | OpenAPI integration via `Utopia`. |
-| `tls` | Adds HTTP/2 and TLS features. |
+| `tls` | Adds rustls support for HTTPS with the built-in HTTP/1.1 server. |
 | `tower` | Enables generic `Tower` middleware and middleware layers compatible with Hyper services. |
 
 ### Tower and Hyper middleware
@@ -132,7 +151,7 @@ enum AppError {
 - `manage(value).await` registers a `Send + Sync + 'static` value retrievable through `State<T>`.
 - `set_max_body_size(bytes).await` changes the request body limit.
 - `set_not_found(handler).await` installs a custom not-found handler.
-- `serve_static(url_prefix, directory).await` mounts a directory for static files. Files are cached on first request; changes to cached files are picked up after restarting the server.
+- `serve_static(url_prefix, directory).await` mounts a directory for static files. Directories serve `index.html` when present, otherwise a browsable directory listing. Files are cached on first request; changes to cached files are picked up after restarting the server.
 - `XENOS_WORKERS` sets the number of server workers. By default, Xenos uses the available parallelism reported by the system.
 
 ## License

@@ -1,28 +1,34 @@
-use crate::MioIo;
-use hyper::rt::{Read, ReadBufCursor, Write};
-use rustls::pki_types::ServerName;
-use rustls::{ClientConfig, ClientConnection, RootCertStore};
-use std::io::{self, Read as _, Write as _};
-use std::pin::Pin;
+use std::future::poll_fn;
+use std::io::{self, Read, Write};
 use std::sync::Arc;
 use std::task::{Context, Poll};
 
-#[derive(Clone)]
-pub struct TlsClientConfig(Arc<ClientConfig>);
+use rustls::pki_types::ServerName;
+use rustls::{ClientConfig, ClientConnection, RootCertStore, ServerConfig, ServerConnection};
 
-impl Default for TlsClientConfig {
-    fn default() -> Self {
-        let roots = RootCertStore {
-            roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
-        };
-	    let mut config = rustls::ClientConfig::builder()
-		    .with_root_certificates(roots)
-		    .with_no_client_auth();
-	    config.alpn_protocols = vec![b"http/1.1".to_vec()];
-        config.alpn_protocols = vec![b"http/1.1".to_vec()];
-        Self(Arc::new(config))
-    }
+use crate::io::MioIo;
+
+/// Builds a client configuration using Mozilla's WebPKI root certificates.
+
+pub fn default_client_config() -> Arc<ClientConfig> {
+    let mut roots = RootCertStore::empty();
+
+    roots.extend(
+        webpki_roots::TLS_SERVER_ROOTS
+            .iter()
+            .cloned(),
+    );
+
+    let mut config = ClientConfig::builder()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+
+    config.alpn_protocols = vec![b"http/1.1".to_vec()];
+
+    Arc::new(config)
 }
+
+/// Async TLS client stream layered over `allspark::MioIo`.
 
 pub struct TlsStream {
     io: MioIo,
@@ -30,224 +36,468 @@ pub struct TlsStream {
 }
 
 impl TlsStream {
-    pub async fn connect(io: MioIo, config: &TlsClientConfig, server_name: String) -> io::Result<Self> {
-        let server_name =
-            ServerName::try_from(server_name).map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
-        let conn = ClientConnection::new(Arc::clone(&config.0), server_name)
-            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+    /// Performs the TLS client handshake over an established `MioIo` TCP stream.
+
+    pub async fn connect(
+        io: MioIo,
+        server_name: &str,
+        config: Arc<ClientConfig>,
+    ) -> io::Result<Self> {
+        let owned_name = ServerName::try_from(server_name.to_owned())
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid TLS server name"))?;
+
+        let conn = ClientConnection::new(config, owned_name)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+
         let mut stream = Self { io, conn };
-        std::future::poll_fn(|cx| stream.poll_handshake(cx)).await?;
+
+        stream
+            .handshake()
+            .await?;
+
         Ok(stream)
     }
 
+    pub async fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        poll_fn(|cx| {
+            loop {
+                match self
+                    .conn
+                    .reader()
+                    .read(buf)
+                {
+                    Ok(n) => return Poll::Ready(Ok(n)),
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+                    Err(e) => return Poll::Ready(Err(e)),
+                }
+
+                while self
+                    .conn
+                    .wants_write()
+                {
+                    match self.flush_tls_step() {
+                        Ok(0) => return Poll::Ready(Err(io::ErrorKind::WriteZero.into())),
+                        Ok(_) => {}
+                        Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                            self.io
+                                .park_waker(cx);
+
+                            return Poll::Pending;
+                        }
+                        Err(e) => return Poll::Ready(Err(e)),
+                    }
+                }
+
+                match self.read_tls_step() {
+                    Ok(0) => return Poll::Ready(Ok(0)),
+                    Ok(_) => {
+                        self.conn
+                            .process_new_packets()
+                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+                    }
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                        self.io
+                            .park_waker(cx);
+
+                        return Poll::Pending;
+                    }
+                    Err(e) => return Poll::Ready(Err(e)),
+                }
+            }
+        })
+        .await
+    }
+
+    pub async fn write_all(&mut self, mut buf: &[u8]) -> io::Result<()> {
+        while !buf.is_empty() {
+            let n = match self
+                .conn
+                .writer()
+                .write(buf)
+            {
+                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+                Ok(n) => n,
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    if !self
+                        .conn
+                        .wants_write()
+                    {
+                        return Err(error);
+                    }
+
+                    self.flush_tls()
+                        .await?;
+
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
+
+            buf = &buf[n..];
+
+            self.flush_tls()
+                .await?;
+        }
+
+        Ok(())
+    }
+
+    pub async fn shutdown(&mut self) -> io::Result<()> {
+        self.conn
+            .send_close_notify();
+
+        self.flush_tls()
+            .await
+    }
+
+    async fn handshake(&mut self) -> io::Result<()> {
+        poll_fn(|cx| self.poll_handshake(cx)).await
+    }
+
     fn poll_handshake(&mut self, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        while self
-            .conn
-            .is_handshaking()
-        {
+        loop {
             while self
                 .conn
                 .wants_write()
             {
-                match self
-                    .conn
-                    .write_tls(&mut self.io)
-                {
-                    Ok(0) => return Poll::Ready(Err(io::Error::from(io::ErrorKind::WriteZero))),
+                match self.flush_tls_step() {
+                    Ok(0) => return Poll::Ready(Err(io::ErrorKind::WriteZero.into())),
                     Ok(_) => {}
-	                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-		                self.io.park_waker(cx);
-		                break;
-	                }
-                    Err(error) => return Poll::Ready(Err(error)),
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                        self.io
+                            .park_waker(cx);
+
+                        return Poll::Pending;
+                    }
+                    Err(e) => return Poll::Ready(Err(e)),
                 }
+            }
+
+            if !self
+                .conn
+                .is_handshaking()
+            {
+                return Poll::Ready(Ok(()));
             }
 
             if self
                 .conn
                 .wants_read()
             {
-                match self
-                    .conn
-                    .read_tls(&mut self.io)
-                {
+                match self.read_tls_step() {
                     Ok(0) => {
-                        return Poll::Ready(Err(io::Error::from(io::ErrorKind::UnexpectedEof)));
+                        return Poll::Ready(Err(io::Error::new(
+                            io::ErrorKind::UnexpectedEof,
+                            "TLS handshake EOF",
+                        )));
                     }
                     Ok(_) => {
-                        if let Err(error) = self
-                            .conn
+                        self.conn
                             .process_new_packets()
-                        {
-                            return Poll::Ready(Err(io::Error::new(io::ErrorKind::InvalidData, error)));
-                        }
+                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
                     }
-                    Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                        self.io
+                            .park_waker(cx);
+
+                        return Poll::Pending;
+                    }
+                    Err(e) => return Poll::Ready(Err(e)),
+                }
+            }
+            else {
+                self.io
+                    .park_waker(cx);
+
+                return Poll::Pending;
+            }
+        }
+    }
+
+    fn flush_tls_step(&mut self) -> io::Result<usize> {
+        struct SyncWriter<'a>(&'a mut MioIo);
+
+        impl Write for SyncWriter<'_> {
+            fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+                self.0
+                    .write(buf)
+            }
+
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+
+        self.conn
+            .write_tls(&mut SyncWriter(&mut self.io))
+    }
+
+    fn read_tls_step(&mut self) -> io::Result<usize> {
+        struct SyncReader<'a>(&'a mut MioIo);
+
+        impl Read for SyncReader<'_> {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                self.0
+                    .try_read(buf)
+            }
+        }
+
+        self.conn
+            .read_tls(&mut SyncReader(&mut self.io))
+    }
+
+    async fn flush_tls(&mut self) -> io::Result<()> {
+        poll_fn(|cx| {
+            while self
+                .conn
+                .wants_write()
+            {
+                match self.flush_tls_step() {
+                    Ok(0) => return Poll::Ready(Err(io::ErrorKind::WriteZero.into())),
+                    Ok(_) => {}
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                        self.io
+                            .park_waker(cx);
+
+                        return Poll::Pending;
+                    }
+                    Err(e) => return Poll::Ready(Err(e)),
+                }
+            }
+
+            Poll::Ready(Ok(()))
+        })
+        .await
+    }
+}
+
+/// Async TLS server stream layered over `allspark::MioIo`.
+pub struct RtlsStream {
+    io: MioIo,
+    conn: ServerConnection,
+}
+
+impl RtlsStream {
+    /// Performs the TLS server handshake over an accepted `MioIo` TCP stream.
+    pub async fn accept(io: MioIo, config: Arc<ServerConfig>) -> io::Result<Self> {
+        let conn = ServerConnection::new(config)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+
+        let mut stream = Self { io, conn };
+
+        stream
+            .handshake()
+            .await?;
+
+        Ok(stream)
+    }
+
+    async fn handshake(&mut self) -> io::Result<()> {
+        poll_fn(|cx| self.poll_handshake(cx)).await
+    }
+
+    fn poll_handshake(&mut self, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        loop {
+            while self
+                .conn
+                .wants_write()
+            {
+                match self.flush_tls_step() {
+                    Ok(0) => return Poll::Ready(Err(io::ErrorKind::WriteZero.into())),
+                    Ok(_) => {}
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                        self.io
+                            .park_waker(cx);
+
+                        return Poll::Pending;
+                    }
+                    Err(e) => return Poll::Ready(Err(e)),
+                }
+            }
+
+            if !self
+                .conn
+                .is_handshaking()
+            {
+                return Poll::Ready(Ok(()));
+            }
+
+            if self
+                .conn
+                .wants_read()
+            {
+                match self.read_tls_step() {
+                    Ok(0) => {
+                        return Poll::Ready(Err(io::Error::new(
+                            io::ErrorKind::UnexpectedEof,
+                            "TLS handshake EOF",
+                        )));
+                    }
+                    Ok(_) => {
+                        self.conn
+                            .process_new_packets()
+                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+                    }
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                         self.io
                             .park_waker(cx);
                         return Poll::Pending;
                     }
-                    Err(error) => return Poll::Ready(Err(error)),
+                    Err(e) => return Poll::Ready(Err(e)),
                 }
             }
-        }
-
-        while self
-            .conn
-            .wants_write()
-        {
-            match self
-                .conn
-                .write_tls(&mut self.io)
-            {
-                Ok(0) => return Poll::Ready(Err(io::Error::from(io::ErrorKind::WriteZero))),
-                Ok(_) => {}
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                    self.io
-                        .park_waker(cx);
-                    return Poll::Pending;
-                }
-                Err(error) => return Poll::Ready(Err(error)),
+            else {
+                self.io
+                    .park_waker(cx);
+                return Poll::Pending;
             }
         }
-
-        Poll::Ready(Ok(()))
     }
-}
 
-impl Read for TlsStream {
-    fn poll_read(mut self: Pin<&mut Self>, cx: &mut Context<'_>, mut buf: ReadBufCursor<'_>) -> Poll<io::Result<()>> {
-		let this = self.as_mut().get_mut();
+    fn flush_tls_step(&mut self) -> io::Result<usize> {
+        struct SyncWriter<'a>(&'a mut MioIo);
 
-	    while this.conn.wants_write() {
-		    match this.conn.write_tls(&mut this.io) {
-			    Ok(0) => return Poll::Ready(Err(io::Error::from(io::ErrorKind::WriteZero))),
-			    Ok(_) => {}
-			    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-				    this.io.park_waker(cx);
-				    break;
-			    }
-			    Err(e) => return Poll::Ready(Err(e)),
-		    }
-	    }
+        impl Write for SyncWriter<'_> {
+            fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+                self.0
+                    .write(buf)
+            }
 
-        loop {
-            let read = unsafe {
-                let uninit = buf.as_mut();
-                let slice = std::slice::from_raw_parts_mut(uninit.as_mut_ptr() as *mut u8, uninit.len());
-                self.conn
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+
+        self.conn
+            .write_tls(&mut SyncWriter(&mut self.io))
+    }
+
+    fn read_tls_step(&mut self) -> io::Result<usize> {
+        struct SyncReader<'a>(&'a mut MioIo);
+
+        impl Read for SyncReader<'_> {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                self.0
+                    .try_read(buf)
+            }
+        }
+
+        self.conn
+            .read_tls(&mut SyncReader(&mut self.io))
+    }
+
+    pub async fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        poll_fn(|cx| {
+            loop {
+                match self
+                    .conn
                     .reader()
-                    .read(slice)
-            };
-            match read {
-                Ok(n) => {
-                    if n > 0 {
-                        unsafe { buf.advance(n) };
-                    }
-                    return Poll::Ready(Ok(()));
+                    .read(buf)
+                {
+                    Ok(n) => return Poll::Ready(Ok(n)),
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+                    Err(e) => return Poll::Ready(Err(e)),
                 }
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {}
-                Err(error) => return Poll::Ready(Err(error)),
-            }
 
-            let this = self
-                .as_mut()
-                .get_mut();
-            match this
+                while self
+                    .conn
+                    .wants_write()
+                {
+                    match self.flush_tls_step() {
+                        Ok(0) => return Poll::Ready(Err(io::ErrorKind::WriteZero.into())),
+                        Ok(_) => {}
+                        Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                            self.io
+                                .park_waker(cx);
+
+                            return Poll::Pending;
+                        }
+                        Err(e) => return Poll::Ready(Err(e)),
+                    }
+                }
+
+                match self.read_tls_step() {
+                    Ok(0) => return Poll::Ready(Ok(0)),
+                    Ok(_) => {
+                        self.conn
+                            .process_new_packets()
+                            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+                    }
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                        self.io
+                            .park_waker(cx);
+
+                        return Poll::Pending;
+                    }
+                    Err(e) => return Poll::Ready(Err(e)),
+                }
+            }
+        })
+        .await
+    }
+
+    pub async fn write_all(&mut self, mut buf: &[u8]) -> io::Result<()> {
+        while !buf.is_empty() {
+            let n = match self
                 .conn
-                .read_tls(&mut this.io)
+                .writer()
+                .write(buf)
             {
-                Ok(0) => return Poll::Ready(Ok(())),
-                Ok(_) => {
-                    if let Err(error) = this
+                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+                Ok(n) => n,
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    if !self
                         .conn
-                        .process_new_packets()
+                        .wants_write()
                     {
-                        return Poll::Ready(Err(io::Error::new(io::ErrorKind::InvalidData, error)));
+                        return Err(error);
                     }
-                }
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                    this.io
-                        .park_waker(cx);
-                    return Poll::Pending;
-                }
-                Err(error) => return Poll::Ready(Err(error)),
-            }
-        }
-    }
-}
 
-impl Write for TlsStream {
-    fn poll_write(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &[u8]) -> Poll<io::Result<usize>> {
-        let n = match self
-            .conn
-            .writer()
-            .write(buf)
-        {
-            Ok(n) => n,
-            Err(error) => return Poll::Ready(Err(error)),
-        };
-        while self
-            .conn
-            .wants_write()
-        {
-            let this = self
-                .as_mut()
-                .get_mut();
-            match this
-                .conn
-                .write_tls(&mut this.io)
-            {
-                Ok(0) => return Poll::Ready(Err(io::Error::from(io::ErrorKind::WriteZero))),
-                Ok(_) => {}
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                    this.io
-                        .park_waker(cx);
-                    break;
+                    self.flush_tls()
+                        .await?;
+
+                    continue;
                 }
-                Err(error) => return Poll::Ready(Err(error)),
-            }
+                Err(error) => return Err(error),
+            };
+
+            buf = &buf[n..];
+
+            self.flush_tls()
+                .await?;
         }
 
-        Poll::Ready(Ok(n))
+        Ok(())
     }
 
-    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        while self
-            .conn
-            .wants_write()
-        {
-            let this = self
-                .as_mut()
-                .get_mut();
-            match this
-                .conn
-                .write_tls(&mut this.io)
-            {
-                Ok(0) => return Poll::Ready(Err(io::Error::from(io::ErrorKind::WriteZero))),
-                Ok(_) => {}
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                    this.io
-                        .park_waker(cx);
-                    return Poll::Pending;
-                }
-                Err(error) => return Poll::Ready(Err(error)),
-            }
-        }
-        Poll::Ready(Ok(()))
-    }
-
-    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+    pub async fn shutdown(&mut self) -> io::Result<()> {
         self.conn
             .send_close_notify();
-        self.poll_flush(cx)
-    }
-}
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn default_client_config_builds() {
-        let _config = super::TlsClientConfig::default();
+        self.flush_tls()
+            .await
+    }
+
+    async fn flush_tls(&mut self) -> io::Result<()> {
+        poll_fn(|cx| {
+            while self
+                .conn
+                .wants_write()
+            {
+                match self.flush_tls_step() {
+                    Ok(0) => return Poll::Ready(Err(io::ErrorKind::WriteZero.into())),
+                    Ok(_) => {}
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                        self.io
+                            .park_waker(cx);
+
+                        return Poll::Pending;
+                    }
+                    Err(e) => return Poll::Ready(Err(e)),
+                }
+            }
+            Poll::Ready(Ok(()))
+        })
+        .await
     }
 }

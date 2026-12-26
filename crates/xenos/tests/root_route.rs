@@ -11,7 +11,11 @@ async fn root_dynamic(PathParam(id): PathParam<String>) -> String {
 #[allspark::test]
 async fn root_dynamic_route_extracts_value() {
     let server = XenosServer::new();
+
     let port = start(&server).await;
 
-    assert_eq!(request(port, "GET", "/anything", &[], b"").text(), "anything");
+    assert_eq!(
+        request(port, "GET", "/anything", &[], b"").text(),
+        "anything"
+    );
 }
