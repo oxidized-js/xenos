@@ -1,0 +1,61 @@
+{
+	"name": "@synergy-js/altera",
+	"version": "0.1.0",
+	"license": "MIT",
+	"description": "Fine-grained, signals based reactive JSX",
+	"type": "module",
+	"keywords": [],
+	"publishConfig": {
+		"access": "public"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/synergy-js/altera.git",
+		"directory": "packages/altera"
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./test": {
+			"types": "./dist/test/index.d.ts",
+			"import": "./dist/test/index.js"
+		},
+		"./compiler": {
+			"types": "./dist/compiler/index.d.ts",
+			"import": "./dist/compiler/index.js"
+		},
+		"./jsx-runtime": {
+			"types": "./dist/web/jsx-runtime.d.ts",
+			"import": "./dist/web/jsx-runtime.js"
+		},
+		"./jsx-dev-runtime": {
+			"types": "./dist/web/jsx-dev-runtime.d.ts",
+			"import": "./dist/web/jsx-dev-runtime.js"
+		}
+	},
+	"scripts": {
+		"altera-build": "rs lib",
+		"altera-test": "rs test",
+		"clean-node": "rm -rf node_modules",
+		"clean-dist": "rm -rf dist"
+	},
+	"dependencies": {
+		"magic-string": "catalog:",
+		"zimmerframe": "catalog:",
+		"@sveltejs/acorn-typescript": "catalog:",
+		"acorn": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.5.0",
+		"@types/node": "^26.6.12",
+		"rstack": "^0.10.3",
+		"happy-dom": "catalog:",
+		"typescript": "catalog:"
+	}
+}

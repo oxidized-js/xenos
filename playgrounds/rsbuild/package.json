@@ -1,0 +1,21 @@
+{
+	"name": "rsbuild-playground",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"rsbuild-pg-build": "rs build",
+		"rsbuild-pg-dev": "rs dev",
+		"preview": "rs preview",
+		"test": "rs test"
+	},
+	"devDependencies": {
+		"@synergy-js/altera": "workspace:*",
+		"@synergy-js/rsbuild-plugin-altera": "workspace:*",
+		"@synergy-js/rsbuild-plugin-xenos": "workspace:*",
+		"@oxidized-js/xenos": "workspace:*",
+		"@types/node": "catalog:",
+		"@types/bun": "catalog:",
+		"rstack": "^0.10.3",
+		"typescript": "catalog:"
+	}
+}
