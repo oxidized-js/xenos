@@ -3,3 +3,4 @@ target
 openapi.json
 qodana.yaml
 .DS_Store
+.github/workflows/publish-crates.yml

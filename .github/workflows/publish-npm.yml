@@ -44,12 +44,6 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
             test: true
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            test: false
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            test: true
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             test: true
@@ -101,7 +95,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [check, build]
+    needs: [ check, build ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -135,29 +129,26 @@ jobs:
         if: ${{ inputs.dry_run }}
         working-directory: packages/xenos_node_addon
         run: |
-          pnpm napi create-npm-dirs
-          pnpm napi artifacts
-          pnpm napi pre-publish -t npm --no-gh-release --dry-run
-          npm publish --access public --dry-run
+            pnpm napi create-npm-dirs
+            pnpm napi artifacts
+            for dir in npm/*; do
+              if [ -d "$dir" ]; then
+                (cd "$dir" && pnpm publish --no-git-checks --access public --dry-run)
+              fi
+            done
+            pnpm publish --no-git-checks --access public --dry-run
 
-      - name: Publish all packages to npm
+      - name: Publish all packages via pnpm
         if: ${{ !inputs.dry_run }}
         working-directory: packages/xenos_node_addon
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
         run: |
           pnpm napi create-npm-dirs
           pnpm napi artifacts
-          pnpm napi pre-publish -t npm --no-gh-release
-          npm publish --access public
-
-      - name: Tag npm release
-        if: ${{ !inputs.dry_run }}
-        env:
-          VERSION: ${{ needs.check.outputs.version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git tag -f "npm-v$VERSION"
-          git push -f origin "npm-v$VERSION"
+          for dir in npm/*; do
+            if [ -d "$dir" ]; then
+              (cd "$dir" && pnpm publish --no-git-checks --access public)
+            fi
+          done
+          pnpm publish --no-git-checks --access public
