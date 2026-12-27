@@ -9,7 +9,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 bytes.workspace = true
-xenos = { path = "../../crates/xenos", default-features = false, version = "0.1.1"}
+xenos = { path = "../../crates/xenos", default-features = false, version = "^0.2.0"}
 napi = { workspace = true, features = ["async"] }
 napi-derive.workspace = true
 form_urlencoded.workspace = true
