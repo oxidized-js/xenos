@@ -15,11 +15,27 @@ description = "A lightweight, thread-per-core async runtime built on mio with cr
 tls = ["dep:rustls", "dep:webpki-roots"]
 
 [dependencies]
-mio = { workspace = true, features = ["net", "os-poll", "os-ext"] }
 allspark_macros = { path = "../allspark_macros", version = "0.1.0" }
 rustls = { workspace = true, optional = true }
 webpki-roots = { version = "1.0", optional = true }
+libc = "0.2.192"
 
 [[example]]
 name = "timeout"
 path = "examples/timeout.rs"
+
+[[example]]
+name = "concurrent_client_fanout"
+path = "examples/concurrent_client_fanout.rs"
+
+[[example]]
+name = "local_ipc_daemon"
+path = "examples/local_ipc_daemon.rs"
+
+[[example]]
+name = "multi_core_service"
+path = "examples/multi_core_service.rs"
+
+[[example]]
+name = "sharded_actor"
+path = "examples/sharded_actor.rs"

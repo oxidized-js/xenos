@@ -1,8 +1,9 @@
-use crate::MioIo;
+
 use rustls::pki_types::ServerName;
 use rustls::{
     ClientConfig, ClientConnection, RootCertStore, ServerConfig, ServerConnection,
 };
+use crate::io::TcpStream;
 use std::future::poll_fn;
 use std::io::{self, Read, Write};
 use std::sync::Arc;
@@ -31,12 +32,12 @@ impl Default for TlsClientConfig {
 }
 
 pub struct TlsStream {
-    io: MioIo,
+    io: TcpStream,
     conn: ClientConnection,
 }
 
 impl TlsStream {
-    pub async fn connect(io: MioIo, config: &TlsClientConfig, server_name: String) -> io::Result<Self> {
+    pub async fn connect(io: TcpStream, config: &TlsClientConfig, server_name: String) -> io::Result<Self> {
         let server_name =
             ServerName::try_from(server_name).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
         let conn = ClientConnection::new(Arc::clone(&config.0), server_name)
@@ -171,12 +172,12 @@ impl TlsStream {
 }
 
 pub struct RtlsStream {
-    io: MioIo,
+    io: TcpStream,
     conn: ServerConnection,
 }
 
 impl RtlsStream {
-    pub async fn accept(io: MioIo, config: Arc<ServerConfig>) -> io::Result<Self> {
+    pub async fn accept(io: TcpStream, config: Arc<ServerConfig>) -> io::Result<Self> {
         let conn =
             ServerConnection::new(config).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
         let mut stream = Self { io, conn };
@@ -314,7 +315,7 @@ impl RtlsStream {
 
 fn flush_client_tls(
     conn: &mut ClientConnection,
-    io: &mut MioIo,
+    io: &mut TcpStream,
     cx: &mut Context<'_>,
 ) -> Poll<io::Result<()>> {
     while conn.wants_write() {
@@ -333,7 +334,7 @@ fn flush_client_tls(
 
 fn flush_server_tls(
     conn: &mut ServerConnection,
-    io: &mut MioIo,
+    io: &mut TcpStream,
     cx: &mut Context<'_>,
 ) -> Poll<io::Result<()>> {
     while conn.wants_write() {

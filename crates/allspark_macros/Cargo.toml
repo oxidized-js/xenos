@@ -10,11 +10,11 @@ readme = "README.md"
 documentation = "https://docs.rs/allspark_macros"
 keywords = ["http", "web", "proc_macro"]
 categories = ["web-programming::http-server", "network-programming"]
-description = "Procedural macros for the Allspark runtime."
+description = "Procedural macros for the Allspark runtime. Do not depend on directly"
 
 [lib]
 proc-macro = true
 
 [dependencies]
-syn = {workspace = true, features = ["full"]}
+syn = {workspace = true, features = ["full", "extra-traits"]}
 quote.workspace = true

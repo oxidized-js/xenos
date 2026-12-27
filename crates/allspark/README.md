@@ -9,14 +9,36 @@ Thread-per-core async runtime
 ## Features
 
 - `block_on` drives a root future and polls tasks spawned with `spawn_local`.
-- The default `macros` feature provides `#[allspark::main]` and `#[allspark::test]`.
+- Convenience macros `#[allspark::main]` and `#[allspark::test]`.
 - `run_worker` accepts connections from a non-blocking standard TCP listener and runs a connection future for each accepted stream.
-- `TcpListener`, `UdpSocket`, and `MioIo` provide async readiness-based networking.
-- `MioIo` implements Hyper's `hyper::rt::Read` and `hyper::rt::Write` traits.
-- The optional `tls` feature provides a rustls client stream with WebPKI root certificates.
+- `TcpListener`, `UdpSocket`, and `TcpStream` provide async readiness-based networking.
+- `tls` feature provides a `rustls` client stream with WebPKI root certificates.
 - `sleep` and `timeout` provide timer futures driven by the reactor.
 - `spawn_blocking` runs a closure on a separate OS thread.
 - `oneshot` provides a one-value channel between tasks or threads.
+
+## Benchmarks
+### Debug `wrk -t8 -c256 -d10s http://127.0.0.1:8000`
+````text
+  8 threads and 256 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     2.49ms    3.02ms  81.63ms   98.89%
+    Req/Sec    13.96k     1.19k   36.20k    93.12%
+  1111677 requests in 10.09s, 111.32MB read
+Requests/sec: 110215.57
+Transfer/sec:     11.04MB
+````
+
+### Prod ` wrk -t8 -c256 -d10s http://127.0.0.1:8000`
+```text
+  8 threads and 256 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     2.38ms    3.02ms  83.89ms   98.26%
+    Req/Sec    15.14k     1.31k   32.00k    94.00%
+  1207155 requests in 10.02s, 120.88MB read
+Requests/sec: 120429.68
+Transfer/sec:     12.06MB 
+```
 
 ## Installation
 
@@ -92,40 +114,7 @@ async fn main() {
 
 Spawned local tasks do not need to be `Send`. They are driven by the same runtime worker as the future that spawned them.
 
-## Serving Hyper connections
 
-`run_worker` takes ownership of a standard TCP listener and passes each accepted connection to the supplied future. The listener must be non-blocking. `MioIo` implements Hyper's runtime I/O traits, so it can be passed directly to Hyper's HTTP/1 connection builder.
-
-```rust
-use allspark::{run_worker, MioIo};
-use bytes::Bytes;
-use http_body_util::Full;
-use hyper::server::conn::http1;
-use hyper::service::service_fn;
-use hyper::{Request, Response};
-use std::convert::Infallible;
-
-fn main() -> std::io::Result<()> {
-    let listener = std::net::TcpListener::bind("127.0.0.1:3000")?;
-    listener.set_nonblocking(true)?;
-
-    run_worker(listener, |io: MioIo| async move {
-        let service = service_fn(|_request: Request<hyper::body::Incoming>| async {
-            Ok::<_, Infallible>(Response::new(Full::new(Bytes::from_static(b"Hello!"))))
-        });
-
-        if let Err(error) = http1::Builder::new()
-            .serve_connection(io, service)
-            .await
-        {
-            eprintln!("connection error: {error}");
-        }
-    })
-}
-```
-
-This example also needs `hyper`, `bytes`, and `http-body-util` as dependencies.
-`run_worker` runs on the calling thread and serves connections until an I/O error stops the worker.
 
 ## Networking
 
@@ -185,4 +174,3 @@ The result of the closure is returned directly. If the worker thread panics, awa
 - `#[allspark::main]` creates and drives the same runtime as `block_on`; `keep_alive` prevents it from returning after the entry-point future completes.
 - `spawn_local` accepts `'static` futures that may be `!Send`.
 - Runtime-dependent APIs require an active Allspark runtime context and will panic if called outside one.
-- This crate currently provides TCP and UDP primitives and HTTP/1 integration through Hyper; it does not provide a complete general-purpose async ecosystem.

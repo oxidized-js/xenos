@@ -23,11 +23,16 @@ impl<T> TaskSlab<T> {
     pub(crate) fn next_key(&self) -> usize {
         if self.free_head != usize::MAX {
             self.free_head
-        } else {
-            self.slots
-                .len()
+        } 
+		else {
+            self.slots.len()
         }
     }
+
+	pub(crate) fn clear(&mut self) {
+		self.slots.clear();
+		self.free_head = usize::MAX;
+	}
 
     pub(crate) fn insert(&mut self, value: T) -> usize {
         if self.free_head != usize::MAX {
@@ -37,32 +42,23 @@ impl<T> TaskSlab<T> {
                 Slot::Occupied(_) => unreachable!(),
             }
             idx
-        } else {
-            let idx = self
-                .slots
-                .len();
-            self.slots
-                .push(Slot::Occupied(value));
+        } 
+		else {
+            let idx = self.slots.len();
+            self.slots.push(Slot::Occupied(value));
             idx
         }
     }
 
     pub(crate) fn get_mut(&mut self, idx: usize) -> Option<&mut T> {
-        match self
-            .slots
-            .get_mut(idx)
-        {
+        match self.slots.get_mut(idx) {
             Some(Slot::Occupied(value)) => Some(value),
             _ => None,
         }
     }
 
     pub(crate) fn remove(&mut self, idx: usize) {
-        if idx
-            < self
-                .slots
-                .len()
-        {
+        if idx < self.slots.len() {
             self.slots[idx] = Slot::Vacant {
                 next_free: self.free_head,
             };
