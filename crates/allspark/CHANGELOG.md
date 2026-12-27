@@ -9,20 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### New Features
 
- - <csr-id-eeaeb695a4bd6735fc8a9ccbc78c97cc307a58aa/> Removed remaining Hyper integrations and moved all logic to Mio.
-   chore(xenos-client): Removed Hyper based http client. 
+ - <csr-id-eeaeb695a4bd6735fc8a9ccbc78c97cc307a58aa/> 
+
+ - Removed remaining Hyper integrations and moved all logic to Mio.
+
+- chore(xenos-client): Removed Hyper based http client. 
    
-   fix(allspark-macros): Fixed minor formatting issues.
+- fix(allspark-macros): Fixed minor formatting issues.
    
-   fix(xenos): Removed Criterion based benchmarks (they slowed down compilation significantly).
+- fix(xenos): Removed Criterion based benchmarks (they slowed down compilation significantly).
    
-   test(xenos): Added more examples and tests.
+- test(xenos): Added more examples and tests.
    
-   fix(xenos-macros): Fixed several logic bugs.
+- fix(xenos-macros): Fixed several logic bugs.
 
 ### Bug Fixes (BREAKING)
 
- - <csr-id-2fcc9b54939e8603a37d0b69a0f4c28406bf4f95/> Restored multiple files after Git corrupted a checkout
+ - <csr-id-2fcc9b54939e8603a37d0b69a0f4c28406bf4f95/> 
+ - Restored multiple files after Git corrupted a checkout
 
 ### Commit Statistics
 

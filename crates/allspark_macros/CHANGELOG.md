@@ -9,10 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Bug Fixes
 
- - <csr-id-b51d13f750719b0d668b39bba8b09f163803da12/> Updated README.md
-   fix(allspark-macros): Updated README.md
-   
-   test(xenos): Updated/cleaned up examples
+ - <csr-id-b51d13f750719b0d668b39bba8b09f163803da12/>
+ - fix(allspark-macros): Updated README.md 
+ - test(xenos): Updated/cleaned up examples
 
 ### Commit Statistics
 

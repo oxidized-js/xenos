@@ -9,14 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Bug Fixes
 
- - <csr-id-b51d13f750719b0d668b39bba8b09f163803da12/> Updated README.md
-   fix(allspark-macros): Updated README.md
+ - <csr-id-b51d13f750719b0d668b39bba8b09f163803da12/>
+- fix(allspark-macros): Updated README.md
    
-   test(xenos): Updated/cleaned up examples
+- test(xenos): Updated/cleaned up examples
 
 ### Bug Fixes (BREAKING)
 
- - <csr-id-2fcc9b54939e8603a37d0b69a0f4c28406bf4f95/> Restored multiple files after Git corrupted a checkout
+ - <csr-id-2fcc9b54939e8603a37d0b69a0f4c28406bf4f95/> 
+ - Restored multiple files after Git corrupted a checkout
 
 ### Commit Statistics
 
@@ -46,7 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Bug Fixes
 
- - <csr-id-a73cde539bd3d1eb63a7dcb9c6edc8f8de07de8b/> Added description to Cargo.toml
+ - <csr-id-a73cde539bd3d1eb63a7dcb9c6edc8f8de07de8b/> 
+ - Added description to Cargo.toml
 
 ### Commit Statistics
 
