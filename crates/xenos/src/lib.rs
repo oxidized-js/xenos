@@ -23,6 +23,7 @@ mod open_api;
 
 #[cfg(feature = "tls")]
 pub use allspark::tls;
+
 #[cfg(feature = "open-api")]
 pub use utoipa;
 

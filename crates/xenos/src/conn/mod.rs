@@ -9,7 +9,7 @@ use std::io;
 use std::pin::Pin;
 use std::str::FromStr;
 
-use allspark::MioIo;
+use allspark::TcpStream;
 use bytes::{BufMut, Bytes, BytesMut};
 pub use extractors::{JsonBody, PathParam, QueryParams, State};
 use http::{Method, StatusCode, Uri};
@@ -25,7 +25,7 @@ const MAX_HEADERS: usize = 64;
 const READ_CHUNK: usize = 4 * 1024;
 
 pub enum ConnStream {
-	Plain(MioIo),
+	Plain(TcpStream),
 	#[cfg(feature = "tls")]
 	Tls(allspark::tls::RtlsStream),
 }
@@ -139,9 +139,7 @@ where
 
 		let mut tmp = [0u8; READ_CHUNK];
 
-		let n = stream
-			.read(&mut tmp)
-			.await?;
+		let n = stream.read(&mut tmp).await?;
 
 		if n == 0 {
 			return Ok(());

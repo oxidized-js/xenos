@@ -26,17 +26,15 @@ async fn user_info(State(cfg): State<AppConfig>, PathParam(id): PathParam<u64>) 
 async fn main() -> Result<(), XenosError> {
     let port = 8000;
     let server = XenosServer::new();
-    server
-        .manage(AppConfig {
-            app_name: String::from("Xenos"),
-        });
+	
+    server.manage(AppConfig { app_name: String::from("Xenos"), });
+	
     server
         .register_routes()
         .await
         .expect("");
-    server
-        .listen(8000)
-        .await?;
+	
+    server.listen(8000).await?;
 
     println!("Server listening on http://localhost:{}", port);
     Ok(())

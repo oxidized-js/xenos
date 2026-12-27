@@ -1,8 +1,7 @@
 # xenos_macros
 
-Procedural macros for the [`xenos`](https://crates.io/crates/xenos) HTTP server framework.
+Procedural macros for the [`xenos`](https://crates.io/crates/xenos) HTTP server framework. Do not depend on this crate directly
 
-This crate is normally used through `xenos`; you do not need to depend on `xenos_macros` directly.
 
 ## Features
 
@@ -69,11 +68,11 @@ Available route attributes:
 
 | Macro | HTTP method |
 | --- | --- |
-| `#[get(pattern)]` | `GET` |
-| `#[post(pattern)]` | `POST` |
-| `#[put(pattern)]` | `PUT` |
-| `#[patch(pattern)]` | `PATCH` |
-| `#[delete(pattern)]` | `DELETE` |
+| `#[get(pattern, Option<[middleware)>]` | `GET` |
+| `#[post(pattern, Option<[middleware)>)]` | `POST` |
+| `#[put(pattern, Option<[middleware)>)]` | `PUT` |
+| `#[patch(pattern, Option<[middleware)>)]` | `PATCH` |
+| `#[delete(pattern, Option<[middleware)>)]` | `DELETE` |
 
 ### Handler extractors
 
@@ -162,16 +161,6 @@ Route handlers can return any type implementing `xenos::IntoXResponse`, includin
 - `xenos::Json<T>`
 - `Result<T, E>` when both `T` and `E` implement `IntoXResponse`
 - Enums derived with `ApiError`
-
-## HTTP method builder methods
-
-The crate also provides an internal `generate_http_methods` attribute used to extend `XenosServer` with builder-style methods when the `http-methods` feature is enabled.
-
-```toml
-xenos = { version = "0.1", features = ["http-methods"] }
-```
-
-Builder-style users call `XenosServer::get`, `post`, `put`, `patch`, or `delete` directly. They do not need to use the route attribute macros or `register_routes()`.
 
 ## License
 

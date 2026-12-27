@@ -5,7 +5,6 @@ use http::HeaderValue;
 use serde::Serialize;
 
 #[derive(Clone, Debug)]
-
 pub struct Response {
     pub status: Option<u16>,
     pub body: Bytes,

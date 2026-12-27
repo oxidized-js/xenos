@@ -14,6 +14,30 @@ High performance ergonomic HTTP framework
 - **Optional TLS (`tls` feature)**: Built-in `rustls` support.
 - **Static file serving**
 
+## Benchmarks
+### Debug `wrk -t8 -c256 -d10s http://127.0.0.1:8000`
+````text
+  8 threads and 256 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     2.49ms    3.02ms  81.63ms   98.89%
+    Req/Sec    13.96k     1.19k   36.20k    93.12%
+  1111677 requests in 10.09s, 111.32MB read
+Requests/sec: 110215.57
+Transfer/sec:     11.04MB
+````
+
+### Prod ` wrk -t8 -c256 -d10s http://127.0.0.1:8000`
+```text
+  8 threads and 256 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     2.38ms    3.02ms  83.89ms   98.26%
+    Req/Sec    15.14k     1.31k   32.00k    94.00%
+  1207155 requests in 10.02s, 120.88MB read
+Requests/sec: 120429.68
+Transfer/sec:     12.06MB 
+```
+```
+
 ## Installation
 
 ```toml

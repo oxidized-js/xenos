@@ -32,9 +32,7 @@ impl Response {
     }
 }
 
-/// Start a server on a free localhost port and wait until it accepts
-/// connections.
-
+/// Start a server on a free localhost port and wait until it accepts connections.
 pub async fn start(server: &XenosServer) -> u16 {
     server
         .register_routes()
@@ -71,8 +69,6 @@ async fn wait_for_port(port: u16) {
         if Instant::now() >= deadline {
             panic!("server did not start listening on port {port}");
         }
-
-        // std::time::sleep(Duration::from_millis(10)).await;
     }
 }
 
@@ -151,11 +147,8 @@ fn parse_response(raw: &[u8]) -> Response {
         .split_whitespace()
         .nth(1)
         .and_then(|value| {
-            value
-                .parse::<u16>()
-                .ok()
-        })
-        .unwrap_or_else(|| panic!("invalid status line: {status_line}"));
+            value.parse::<u16>().ok()
+        }).unwrap_or_else(|| panic!("invalid status line: {status_line}"));
 
     let mut headers: Vec<(String, String)> = Vec::new();
 
