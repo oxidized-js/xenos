@@ -30,7 +30,7 @@ inventory.workspace = true
 httparse = "1.10.1"
 sonic-rs = "0.5.12"
 xenos_macros = {path = "../xenos_macros", version = "0.1.0"}
-allspark = {path = "../allspark", version = "0.2.0"}
+allspark = {path = "../allspark", version = "^0.2.1"}
 
 ####################
 # Features

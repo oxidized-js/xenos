@@ -18,7 +18,7 @@ dependencies = [
 
 [[package]]
 name = "allspark"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "allspark_macros",
  "libc",
@@ -28,7 +28,7 @@ dependencies = [
 
 [[package]]
 name = "allspark_macros"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "quote",
  "syn 3.0.10",
